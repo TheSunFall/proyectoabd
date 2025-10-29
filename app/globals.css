@@ -2,15 +2,16 @@
 
 :root {
   height: 100vh;
-  --primary: #262fdd;
-  --secondary: #7ea112;
-  --secondary-hover: #4e6310;
+  --primary: #307aa8;
+  --secondary: #6a9b1a;
+  --secondary-hover: #557e14;
   --primary-bg: #183253;
   --primary-bg-hover: #224470;
-  --secondary-bg: #dfdfdf;
+  --secondary-bg: #eeeeee;
   --highlight-text: #85aa16;
-  --highlight-text-hover: #719114;
-  --foreground: #353535;
+  --highlight-text-hover: #a3cf1e;
+  --foreground: #2e3b47;
+  --foreground-secondary: #e2e8f0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -24,6 +25,7 @@
     --highlight-text: #85aa16;
     --highlight-text-hover: #a3cf1e;
     --foreground: #e2e8f0;
+    --foreground-secondary: #e2e8f0;
   }
 }
 
@@ -36,6 +38,7 @@
   --color-secondary-bg: var(--secondary-bg);
   --color-highlight-text: var(--highlight-text);
   --color-foreground: var(--foreground);
+  --color-foreground-secondary: var(--foreground-secondary);
   --color-highlight-text-hover: var(--highlight-text-hover);
 }
 

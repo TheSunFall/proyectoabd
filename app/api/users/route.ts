@@ -6,7 +6,7 @@ export async function POST(request: Request) {
   const connection = await connectToOracle();
   try {
     const result = await connection.execute(
-      `INSERT INTO users (id_user, name_user, role, contact)
+      `INSERT INTO usr (id_user, name_user, role, contact)
              VALUES (:id_user, :name_user, :role, :contact)`,
       {
         id_user,

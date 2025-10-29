@@ -1,8 +1,7 @@
 "use client";
 
+import React, { useEffect, useState } from "react";
 import ImageSelector from "@/components/ImageSelector";
-import React from "react";
-import { useEffect, useState } from "react";
 
 export default function Species({
   params,
@@ -10,9 +9,9 @@ export default function Species({
   params: Promise<{ id: string }>;
 }) {
   const id = React.use(params);
-  const [specie, setSpecie] = useState();
+  const [_specie, setSpecie] = useState();
   const [loading, setLoading] = useState(true);
-  const [formEnable, setFormEnable] = useState(false);
+  const [formEnable, _setFormEnable] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -28,7 +27,7 @@ export default function Species({
       }
     };
     fetchData();
-  }, []);
+  }, [id]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

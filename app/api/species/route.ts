@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   try {
     if (name) {
       const result = await connection.execute(
-        `SELECT * FROM species WHERE scientific_name LIKE :nm OR common_name LIKE :nm`,
+        `SELECT * FROM specie WHERE scientific_name LIKE :nm OR common_name LIKE :nm`,
         { nm: `%${name}%` },
       );
       const rows = result.rows;
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
       });
     } else {
       const result = await connection.execute(
-        `SELECT * FROM species ORDER BY ID_SPECIE FETCH FIRST 10 ROWS ONLY`,
+        `SELECT * FROM specie ORDER BY ID_SPECIE FETCH FIRST 10 ROWS ONLY`,
       );
       const rows = result.rows;
       return new Response(JSON.stringify({ success: true, rows }), {
@@ -47,6 +47,7 @@ export async function POST(request: Request) {
     risk_category,
     estimated_pop,
     description,
+    img_file,
   } = body;
   const connection = await connectToOracle();
   try {

@@ -9,7 +9,7 @@ export async function GET(
   const connection = await connectToOracle();
   try {
     const result = await connection.execute(
-      `SELECT * FROM users WHERE id_user = :id`,
+      `SELECT * usrs WHERE id_user = :id`,
       { id: `%${id}%` },
     );
 
@@ -37,7 +37,7 @@ export async function PUT(request: Request) {
   const connection = await connectToOracle();
   try {
     const result = await connection.execute(
-      `UPDATE users
+      `UPDATE usr
       SET 
         name     = COALESCE(:name, name),
         role  = COALESCE(:role, role),
@@ -74,7 +74,7 @@ export async function DELETE({ params }: { params: { id: string } }) {
   const connection = await connectToOracle();
   try {
     const result = await connection.execute(
-      `DELETE FROM users WHERE TRIM(id_user) = :id_user`,
+      `DELETE usrs WHERE TRIM(id_user) = :id_user`,
       { id_user: `${id}` },
     );
     const rows = result.rows;

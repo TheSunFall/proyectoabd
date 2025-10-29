@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   const name_sp = searchParams.get("name_specie");
   const connection = await connectToOracle();
   try {
-    if (type == "id") {
+    if (type === "id") {
       if (id_sp) {
         const result = await connection.execute(
           `SELECT * FROM sightings WHERE TRIM(id_specie) = :id_sp`,
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
           },
         );
       }
-    } else if (type == "name") {
+    } else if (type === "name") {
       if (name_sp) {
         const result = await connection.execute(
           `SELECT * FROM sightings sg JOIN species sp USING(id_specie) WHERE sp.scientific_name LIKE :nm OR sp.common_name LIKE :nm`,

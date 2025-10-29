@@ -2,23 +2,20 @@
 
 import { useState } from "react";
 
-type ImageSelectorProps = {
-  name: string;
-  enable?: boolean;
-  classes?: string;
+interface ImageSelectorProps extends React.HTMLAttributes<HTMLDivElement> {
+  name?: string;
   defaultImage?: string;
-};
+}
 
 export default function ImageSelector({
-  name,
-  enable = true,
-  classes,
+  name = "image_selector",
   defaultImage = "/placeholder_camera.jpg",
+  ...props
 }: ImageSelectorProps) {
-  const [imagePreview, setImagePreview] = useState(defaultImage);
+  const [imagePreview, setImagePreview] = useState<string | null>(defaultImage);
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] || null;
     if (file) {
       const reader = new FileReader();
       reader.onload = () => {
@@ -28,22 +25,34 @@ export default function ImageSelector({
       };
       reader.readAsDataURL(file);
     }
-  };
+  }
+
+  async function uploadImage(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] || null;
+    const formdata = new FormData();
+    if (file) {
+      formdata.append("img_file", file);
+      await fetch("/api/imgupload", {
+        method: "POST",
+        body: formdata,
+      });
+    }
+  }
 
   return (
-    <label
-      htmlFor={name}
-      className={`h-64 w-64 rounded-full bg-contain bg-center hover:brightness-150 ${classes}`}
+    <div
+      {...props}
+      className={`rounded-full bg-no-repeat bg-center bg-cover hover:brightness-150 ${props.className}`}
       style={{ backgroundImage: `url(${imagePreview})` }}
     >
       <input
         type="file"
         accept="image/*"
         name={name}
-        style={{ display: `${enable ? "initial" : "none"}` }}
         className="w-full h-full opacity-0 hover:cursor-pointer"
         onChange={handleImageChange}
+        onSubmit={uploadImage}
       />
-    </label>
+    </div>
   );
 }

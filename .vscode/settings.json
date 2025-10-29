@@ -1,0 +1,4 @@
+{
+  "typescript.tsdk": "node_modules\\typescript\\lib",
+  "sqldeveloper.plsqlDebugger.host": "127.0.0.1"
+}

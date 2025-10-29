@@ -1,7 +1,10 @@
-import { Sighting } from "@/app/lib/types/sighting";
-import { Specie } from "@/app/lib/types/specie";
-
-export default function SightingsCard(id_sg: string, name: string, coordinates: string, time: Date, idx: number) {
+export default function SightingsCard(
+  id_sg: string,
+  name: string,
+  coordinates: string,
+  time: Date,
+  idx: number,
+) {
   return (
     <a
       key={idx}

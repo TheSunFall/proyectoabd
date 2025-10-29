@@ -1,12 +1,11 @@
 "use client";
 
-import { Sighting } from "@/app/lib/types/sighting";
-import { Specie } from "@/app/lib/types/specie";
+import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import type { Sighting } from "@/app/lib/types/sighting";
+import type { Specie } from "@/app/lib/types/specie";
 import ImageSelector from "@/components/ImageSelector";
 import SightingsCard from "@/components/SightingsCard";
-import { useRouter } from "next/navigation";
-import React from "react";
-import { useEffect, useState } from "react";
 
 export default function Species({
   params,
@@ -30,8 +29,12 @@ export default function Species({
         const json_sg = await res_sg.json();
         setSpecie(json_sp.rows[0]);
         setSightings(json_sg.rows);
-      } catch (err: any) {
-        alert(err.message);
+      } catch (err: unknown) {
+        if (err instanceof Error) {
+          console.error(err.message);
+        } else {
+          console.error("Ha ocurrido un error");
+        }
       } finally {
         setLoading(false);
       }
@@ -92,8 +95,7 @@ export default function Species({
             className="w-11/12 md:h-1/2 mr-auto px-4 md:px-16 py-6 flex flex-col md:grid md:grid-cols-[2fr_1fr_3fr] md:grid-rows-[repeat(4,1fr)_3fr_1fr] md:gap-8 items-center"
           >
             <ImageSelector
-              classes="md:row-start-1 md:row-end-6 justify-self-center"
-              enable={formEnable}
+              className="md:row-start-1 md:row-end-6 justify-self-center"
               name="uploadimg"
             />
 
@@ -206,7 +208,7 @@ export default function Species({
                 style={{ display: `${!formEnable ? "initial" : "none"}` }}
                 onClick={() =>
                   confirm(
-                    "¿Seguro que quiere eliminar esta especie? Esta operación no se puede deshacer"
+                    "¿Seguro que quiere eliminar esta especie? Esta operación no se puede deshacer",
                   )
                     ? delete_sp()
                     : {}
@@ -239,8 +241,8 @@ export default function Species({
                     specie?.COMMON_NAME ?? "",
                     t.COORDINATES,
                     t.DATETIME,
-                    idx
-                  )
+                    idx,
+                  ),
                 )
               )}
             </div>
@@ -257,8 +259,8 @@ export default function Species({
                     specie?.COMMON_NAME ?? "",
                     t.COORDINATES,
                     t.DATETIME,
-                    idx
-                  )
+                    idx,
+                  ),
                 )
               )}
             </div>

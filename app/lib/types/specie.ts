@@ -4,5 +4,5 @@ export interface Specie {
   COMMON_NAME: string;
   RISK_CATEGORY: string;
   ESTIMATED_POPULATION: number;
-  DESCRIPTION: string;
+  DESCRIPTION_ESP: string;
 }

@@ -1,8 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import type React from "react";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import SightingsCard from "@/components/SightingsCard";
 import type { SightingSpecie } from "../lib/types/sightinSpecie";
 
@@ -29,6 +29,7 @@ export default function Sightings() {
     fetchData();
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: <search cambia entre renders>
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
       if (searchTerm) {
@@ -99,13 +100,19 @@ export default function Sightings() {
                 <div className="text-center text-gray-500 py-8 text-lg">
                   Cargando avistamientos...
                 </div>
-              ) : sightingsList.length === 0 ? (
+              ) : !sightingsList || sightingsList.length === 0 ? (
                 <div className="text-center text-gray-500 py-8 text-lg">
                   No se encontraron resultados.
                 </div>
               ) : (
                 sightingsList.map((t: SightingSpecie, idx: number) =>
-                  SightingsCard(t.ID_SIGHTING, t.COMMON_NAME, t.COORDINATES, t.DATETIME, idx),
+                  SightingsCard(
+                    t.ID_SIGHTING,
+                    t.COMMON_NAME,
+                    t.COORDINATES,
+                    t.DATETIME,
+                    idx,
+                  ),
                 )
               )}
             </div>

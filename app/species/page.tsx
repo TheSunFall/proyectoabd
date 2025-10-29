@@ -1,10 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import type React from "react";
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import SpeciesCard from "@/components/SpeciesCard";
 import type { Specie } from "@/app/lib/types/specie";
+import SpeciesCard from "@/components/SpeciesCard";
 
 export default function Species() {
   const [speciesList, setSpecies] = useState<Specie[]>([]);
@@ -12,15 +12,18 @@ export default function Species() {
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
-    // call your API when the page is mounted
     const fetchData = async () => {
       setLoading(true);
       try {
-        const res = await fetch("/api/species"); // change to your API
+        const res = await fetch("/api/species");
         const json = await res.json();
         setSpecies(json.rows);
-      } catch (err: any) {
-        console.log(err.message);
+      } catch (err: unknown) {
+        if (err instanceof Error) {
+          console.error(err.message);
+        } else {
+          console.error("Ha ocurrido un error");
+        }
       } finally {
         setLoading(false);
       }
@@ -29,6 +32,7 @@ export default function Species() {
     fetchData();
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: <search changes multiple times>
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
       if (searchTerm) {
@@ -45,8 +49,12 @@ export default function Species() {
       const res = await fetch(`/api/species?name=${term}`);
       const json = await res.json();
       setSpecies(json.rows);
-    } catch (err: any) {
-      console.log(err.message);
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        console.error(err.message);
+      } else {
+        console.error("Ha ocurrido un error");
+      }
     } finally {
       setLoading(false);
     }

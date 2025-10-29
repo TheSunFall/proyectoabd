@@ -16,14 +16,16 @@ export async function GET(
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
-  } catch (error: any) {
-    return new Response(
-      JSON.stringify({ success: false, error: error.message }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      },
-    );
+  } catch (err: unknown) {
+    if (err instanceof Error) {
+      return new Response(
+        JSON.stringify({ success: false, error: err.message }),
+        {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+    }
   } finally {
     await connection.close();
   }
@@ -58,7 +60,7 @@ export async function PUT(
         scientific_name,
         common_name,
         risk_category,
-        estimated_population: parseInt(estimated_population),
+        estimated_population: parseInt(estimated_population, 10),
         description_esp,
         id_specie: id,
       },
@@ -69,14 +71,16 @@ export async function PUT(
       status: 201,
       headers: { "Content-Type": "application/json" },
     });
-  } catch (error: any) {
-    return new Response(
-      JSON.stringify({ success: false, error: error.message }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      },
-    );
+  } catch (err: unknown) {
+    if (err instanceof Error) {
+      return new Response(
+        JSON.stringify({ success: false, error: err.message }),
+        {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+    }
   } finally {
     await connection.close();
   }
@@ -101,14 +105,16 @@ export async function DELETE(
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
-  } catch (error: any) {
-    return new Response(
-      JSON.stringify({ success: false, error: error.message }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      },
-    );
+  } catch (err: unknown) {
+    if (err instanceof Error) {
+      return new Response(
+        JSON.stringify({ success: false, error: err.message }),
+        {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+    }
   } finally {
     await connection.close();
   }

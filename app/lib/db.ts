@@ -1,7 +1,7 @@
 // lib/db.ts
 import oracledb from "oracledb";
 
-oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT; // optional: returns objects instead of arrays
+oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
 
 export async function connectToOracle() {
   try {
