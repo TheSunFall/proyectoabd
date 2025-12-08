@@ -13,4 +13,5 @@ export interface Individual {
 export type IndividualSpecie = Individual & Specie;
 
 export type IndividualFull = Individual &
-  Specie & Habitat & { sightings?: Sighting[] };
+  Specie &
+  Habitat & { sightings?: Sighting[] };

@@ -1,5 +1,5 @@
-import { connectToOracle } from "@/app/lib/db";
 import OracleDB from "oracledb";
+import { connectToOracle } from "@/app/lib/db";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -7,8 +7,21 @@ export async function GET(request: Request) {
   const connection = await connectToOracle();
   try {
     if (searchval) {
+      // Adapta a nivel de aplicación la búsqueda al formato de la BD
+      let query = searchval.trim();
+      if (query.slice(0, 3) !== "IND") {
+        query = query.charAt(0).toUpperCase() + query.slice(1).toLowerCase();
+      }
+      console.log(query);
       const result = await connection.execute(
-        `SELECT * FROM individuals JOIN specie USING (id_individual) ORDER BY id_individual FETCH FIRST 10 ROWS ONLY`,
+        `SELECT * FROM individual 
+        JOIN specie_habitat USING (id_ind_habit)
+        JOIN specie USING (id_specie)
+        WHERE TRIM(id_individual) = :query
+        OR common_name LIKE :query_nm
+        OR scientific_name LIKE :query_nm
+        ORDER BY id_individual FETCH FIRST 10 ROWS ONLY`,
+        { query, query_nm: `${query}%` },
       );
       const rows = result.rows;
       return new Response(JSON.stringify({ success: true, rows }), {
@@ -16,9 +29,7 @@ export async function GET(request: Request) {
         headers: { "Content-Type": "application/json" },
       });
     } else {
-      const result = await connection.execute(
-        `SELECT * FROM individual`,
-      );
+      const result = await connection.execute(`SELECT * FROM individual`);
       const rows = result.rows;
       return new Response(JSON.stringify({ success: true, rows }), {
         status: 200,
@@ -62,13 +73,10 @@ export async function POST(request: Request) {
         headers: { "Content-Type": "application/json" },
       });
     } else {
-      return new Response(
-        JSON.stringify({ success: false, error: exitmsg }),
-        {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
+      return new Response(JSON.stringify({ success: false, error: exitmsg }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      });
     }
   } catch (error: any) {
     return new Response(

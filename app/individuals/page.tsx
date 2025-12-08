@@ -4,12 +4,12 @@ import Link from "next/link";
 import type React from "react";
 import { useEffect, useState } from "react";
 import Card from "@/components/Card";
-import type { IndividualSpecie } from "../lib/types/individual";
 import { useAuth } from "../lib/AuthContext";
+import type { IndividualSpecie } from "../lib/types/individual";
 
 export default function () {
   const [indvList, setIndividuals] = useState<IndividualSpecie[]>([]);
-  const { user, loggedIn, ready, logout } = useAuth();
+  const { user, loggedIn } = useAuth();
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -84,22 +84,23 @@ export default function () {
                 Buscar
               </button>
             </form>
-            <Link href={"/individuals/new"}>
-              {loggedIn && user?.role === "Administrador" ? (
+
+            {loggedIn? (
+              <Link href={"/individuals/new"}>
                 <button
                   type="button"
                   className={`rounded-md px-4 py-2 text-white shadow-sm bg-secondary hover:bg-secondary-hover hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300`}
                 >
                   + Agregar
                 </button>
-              ) : (
-                ""
-              )}
-            </Link>
+              </Link>
+            ) : (
+              ""
+            )}
           </div>
 
           <section className="w-full rounded-lg p-4 md:p-6 shadow-sm">
-            <h2 className="mb-4 text-lg font-semibold">Resultados</h2>
+            <h2 className="mb-4 text-2xl font-semibold">Resultados</h2>
             <div className="flex flex-col gap-6">
               {loading ? (
                 <div className="text-center text-gray-500 py-8 text-lg">
@@ -115,16 +116,18 @@ export default function () {
                     key={indv.ID_INDIVIDUAL || idx}
                     href={`/individuals/${indv.ID_INDIVIDUAL}`}
                   >
-                    <p className={"text-lg font-semibold"}>
-                      {indv.ID_INDIVIDUAL}
-                    </p>
-                    <div>
-                      <p>Especie: {indv.SCIENTIFIC_NAME}</p>
-                      <p>Sexo: {indv.GENDER}</p>
-                    </div>
-                    <div>
-                      <p>Edad: {indv.APPROX_AGE}</p>
-                      <p>Estado de salud: {indv.HEALTH_STATUS}</p>
+                    <div className="flex flex-row gap-4 ">
+                      <p className={"text-lg font-semibold"}>
+                        {indv.ID_INDIVIDUAL}
+                      </p>
+                      <div>
+                        <p>Especie: {indv.SCIENTIFIC_NAME}</p>
+                        <p>Sexo: {indv.GENDER}</p>
+                      </div>
+                      <div>
+                        <p>Edad: {indv.APPROX_AGE}</p>
+                        <p>Estado de salud: {indv.HEALTH_STATUS}</p>
+                      </div>
                     </div>
                   </Card>
                 ))

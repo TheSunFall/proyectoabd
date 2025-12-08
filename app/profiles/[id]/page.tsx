@@ -2,22 +2,26 @@
 
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
-import type { Sighting } from "@/app/lib/types/sighting";
-import type { Specie } from "@/app/lib/types/specie";
+import { useAuth } from "@/app/lib/AuthContext";
 import type { User } from "@/app/lib/types/User";
-import ImageSelector from "@/components/ImageSelector";
-import SightingsCard from "@/components/SightingsCard";
+import Card from "@/components/Card";
 
-export default function Species({
+export default function ProfilePage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const router = useRouter();
   const { id } = React.use(params);
+  const { loggedIn, user: sessionUser } = useAuth();
   const [user, setUser] = useState<User>();
   const [loading, setLoading] = useState(true);
   const [formEnable, setFormEnable] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    setToken(localStorage.getItem("token"));
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -38,37 +42,48 @@ export default function Species({
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    console.log(formData);
 
-    const res_sp: Response = await fetch(`/api/species/${id}`, {
+    const res: Response = await fetch(`/api/profiles/${id}`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
-        scientific_name: formData.get("scientific_name"),
-        common_name: formData.get("common_name"),
-        risk_category: formData.get("risk_category"),
-        estimated_population: formData.get("estimated_pop"),
-        description: formData.get("description_esp"),
+        id_role: formData.get("id_role"),
+        name_user: formData.get("name_user"),
+        passwd: formData.get("passwd"),
+        email: formData.get("email"),
+        names: formData.get("names"),
+        lastnames: formData.get("lastnames"),
       }),
     });
 
-    if (res_sp.ok) {
-      alert("Registro exitoso");
+    if (res.ok) {
+      alert("Cambios guardados");
+      setFormEnable(false);
+      router.refresh();
     } else {
-      const errorMessage = await res_sp.text();
+      const errorMessage = await res.text();
       alert(errorMessage);
     }
   }
 
-  async function delete_sp() {
-    const res: Response = await fetch(`/api/species/${id}`, {
+  async function handleDelete() {
+    const proceed = confirm(
+      "¿Seguro que quiere eliminar este usuario? Esta operación no se puede deshacer",
+    );
+    if (!proceed) return;
+
+    const res: Response = await fetch(`/api/profiles/${id}`, {
       method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
     });
     if (res.ok) {
       alert("Eliminación exitosa");
-      router.push("/species");
+      router.push("/profiles");
     } else {
       const errorMessage = await res.text();
       alert(errorMessage);
@@ -79,186 +94,145 @@ export default function Species({
     <div className="h-full w-full">
       {loading ? (
         <div className="text-center text-gray-500 py-8 text-lg">
-          Cargando especie...
+          Cargando usuario...
         </div>
       ) : (
-        <div className="w-full h-full flex flex-col">
-          <form
-            onSubmit={submit}
-            className="w-11/12 md:h-1/2 mr-auto px-4 md:px-16 py-6 flex flex-col md:grid md:grid-cols-[2fr_1fr_3fr] md:grid-rows-[repeat(4,1fr)_3fr_1fr] md:gap-8 items-center"
-          >
-            <ImageSelector
-              classes="md:row-start-1 md:row-end-6 justify-self-center"
-              enable={formEnable}
-              name="uploadimg"
-            />
-
-            <label htmlFor="scientific_name">Nombre científico: </label>
-            <input
-              name="scientific_name"
-              type="text"
-              defaultValue={specie?.SCIENTIFIC_NAME ?? ""}
-              readOnly={!formEnable}
-              spellCheck={formEnable}
-              required
-              className={`w-full rounded-md px-4 py-2 shadow-sm focus:outline-none ${
-                formEnable
-                  ? "border border-primary focus:ring-2 focus:ring-secondary"
-                  : "bg-primary-bg"
-              }`}
-            />
-            <label htmlFor="common_name">Nombre común: </label>
-            <input
-              name="common_name"
-              type="text"
-              defaultValue={specie?.COMMON_NAME}
-              readOnly={!formEnable}
-              spellCheck={formEnable}
-              required
-              className={`w-full rounded-md px-4 py-2 shadow-sm focus:outline-none ${
-                formEnable
-                  ? "border border-primary focus:ring-2 focus:ring-secondary"
-                  : "bg-primary-bg"
-              }`}
-            />
-            <label htmlFor="risk_category">Categoría de riesgo: </label>
-            <select
-              name="risk_category"
-              required
-              defaultValue={specie?.RISK_CATEGORY || ""}
-              onChange={(e) => {
-                if (!formEnable) e.preventDefault();
-              }}
-              className={`border-none text-foreground bg-teal-700 p-3 rounded-xl hover:bg-teal-800 ${
-                !formEnable ? "pointer-events-none" : ""
-              }`}
+        <div className="w-full h-full">
+          {formEnable ? (
+            <form
+              onSubmit={submit}
+              className="w-11/12 mr-auto px-4 md:px-16 py-6 flex flex-col gap-6"
             >
-              <option value="EX">Extinta</option>
-              <option value="EW">Extinta en Estado Silvestre</option>
-              <option value="CR">En Peligro Crítico</option>
-              <option value="EN">En Peligro</option>
-              <option value="VU">Vulnerable</option>
-              <option value="NT">Casi Amenazada</option>
-              <option value="LC">Preocupación Menor</option>
-              <option value="DD">Datos Insuficientes</option>
-              <option value="NE">No Evaluada</option>
-            </select>
+              <div className="flex flex-col md:flex-row md:items-center md:gap-6">
+                <div>
+                  <p className="text-2xl font-semibold">
+                    Usuario <span className="text-secondary">#{user?.ID_USER}</span>
+                  </p>
+                  <p className="text-sm text-gray-500">{user?.EMAIL}</p>
+                </div>
+                <div className="ml-auto flex gap-3">
+                  <button
+                    type="submit"
+                    className="rounded-md px-4 py-2 text-white shadow-sm bg-lime-700 hover:bg-lime-800 focus:outline-none focus:ring-2 focus:ring-blue-300"
+                  >
+                    Guardar
+                  </button>
+                  <button
+                    type="reset"
+                    onClick={() => setFormEnable(false)}
+                    className="rounded-md px-4 py-2 text-white shadow-sm bg-gray-600 hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-300"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
 
-            <label htmlFor="estimated_pop">Población estimada: </label>
-            <input
-              name="estimated_pop"
-              type="number"
-              defaultValue={specie?.ESTIMATED_POPULATION}
-              min={0}
-              step={1}
-              readOnly={!formEnable}
-              spellCheck={formEnable}
-              required
-              className={`w-full rounded-md px-4 py-2 shadow-sm focus:outline-none ${
-                formEnable
-                  ? "border border-primary focus:ring-2 focus:ring-secondary"
-                  : "bg-primary-bg"
-              }`}
-            />
-            <label htmlFor="description_esp">Descripción: </label>
-            <textarea
-              name="description_esp"
-              defaultValue={specie?.DESCRIPTION}
-              readOnly={!formEnable}
-              spellCheck={formEnable}
-              required
-              className={`w-full h-full rounded-md px-4 py-2 shadow-sm focus:outline-none ${
-                formEnable
-                  ? "border border-primary focus:ring-2 focus:ring-secondary"
-                  : "bg-primary-bg"
-              }`}
-            />
-            <div className="col-start-2 col-end-4 justify-self-end flex gap-4">
-              <button
-                type="reset"
-                style={{ display: `${formEnable ? "initial" : "none"}` }}
-                onClick={() => setFormEnable(false)}
-                className="rounded-md px-4 py-2 text-white shadow-sm bg-red-800 hover:bg-red-700 hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300"
-              >
-                Cancelar
-              </button>
-              <button
-                type="reset"
-                style={{ display: `${formEnable ? "initial" : "none"}` }}
-                className="rounded-md px-4 py-2 text-white shadow-sm bg-orange-800 hover:bg-orange-700 hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300"
-              >
-                Borrar todo
-              </button>
-              <button
-                type="submit"
-                onClick={() => setFormEnable(false)}
-                style={{ display: `${formEnable ? "initial" : "none"}` }}
-                className="rounded-md px-4 py-2 text-white shadow-sm bg-lime-800 hover:bg-lime-700 hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300"
-              >
-                Confirmar
-              </button>
-              <button
-                type="button"
-                style={{ display: `${!formEnable ? "initial" : "none"}` }}
-                onClick={() =>
-                  confirm(
-                    "¿Seguro que quiere eliminar esta especie? Esta operación no se puede deshacer",
-                  )
-                    ? delete_sp()
-                    : {}
-                }
-                className="rounded-md px-4 py-2 text-white shadow-sm bg-red-800 hover:bg-red-700 hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300"
-              >
-                Eliminar especie
-              </button>
-              <button
-                type="button"
-                style={{ display: `${!formEnable ? "initial" : "none"}` }}
-                onClick={() => setFormEnable(true)}
-                className="rounded-md px-4 py-2 text-white shadow-sm bg-teal-700 hover:bg-teal-800 hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300"
-              >
-                Editar
-              </button>
-            </div>
-          </form>
-          <div className="px-4 md:px-16 flex flex-col md:flex-row">
-            <div className="w-1/2 pr-8">
-              <h1 className="text-xl py-4">Avistamientos recientes:</h1>
-              {sightings.length === 0 ? (
-                <div className="text-center text-gray-500 py-8 text-lg">
-                  No se encontraron resultados.
+              <Card className="grid md:grid-cols-2 gap-6">
+                <div className="flex flex-col gap-3">
+                  <label htmlFor="names">Nombres</label>
+                  <input
+                    id="names"
+                    name="names"
+                    type="text"
+                    defaultValue={user?.NAMES ?? ""}
+                    className="w-full rounded-md border border-primary px-4 py-2 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-secondary"
+                  />
+                  <label htmlFor="lastnames">Apellidos</label>
+                  <input
+                    id="lastnames"
+                    name="lastnames"
+                    type="text"
+                    defaultValue={user?.LASTNAMES ?? ""}
+                    className="w-full rounded-md border border-primary px-4 py-2 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-secondary"
+                  />
+                  <label htmlFor="email">Email</label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    defaultValue={user?.EMAIL ?? ""}
+                    className="w-full rounded-md border border-primary px-4 py-2 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-secondary"
+                  />
                 </div>
-              ) : (
-                sightings.map((t: Sighting, idx: number) =>
-                  SightingsCard(
-                    t.ID_SIGHTING,
-                    specie?.COMMON_NAME ?? "",
-                    t.COORDINATES,
-                    t.DATETIME,
-                    idx,
-                  ),
-                )
-              )}
-            </div>
-            <div className="w-1/2 pl-8">
-              <h1 className="text-xl py-4">Hábitats:</h1>
-              {sightings.length === 0 ? (
-                <div className="text-center text-gray-500 py-8 text-lg">
-                  No se encontraron resultados.
+
+                <div className="flex flex-col gap-3">
+                  <label htmlFor="name_user">Usuario</label>
+                  <input
+                    id="name_user"
+                    name="name_user"
+                    type="text"
+                    defaultValue={user?.NAME_USER ?? ""}
+                    className="w-full rounded-md border border-primary px-4 py-2 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-secondary"
+                  />
+                  <label htmlFor="id_role">Rol</label>
+                  <input
+                    id="id_role"
+                    name="id_role"
+                    type="text"
+                    defaultValue={user?.ID_ROLE ?? user?.ROLE ?? ""}
+                    className="w-full rounded-md border border-primary px-4 py-2 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-secondary"
+                  />
+                  <label htmlFor="passwd">Contraseña</label>
+                  <input
+                    id="passwd"
+                    name="passwd"
+                    type="password"
+                    placeholder="******"
+                    className="w-full rounded-md border border-primary px-4 py-2 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-secondary"
+                  />
                 </div>
-              ) : (
-                sightings.map((t: Sighting, idx: number) =>
-                  SightingsCard(
-                    t.ID_SIGHTING,
-                    specie?.COMMON_NAME ?? "",
-                    t.COORDINATES,
-                    t.DATETIME,
-                    idx,
-                  ),
-                )
-              )}
+              </Card>
+            </form>
+          ) : (
+            <div className="w-full h-full p-6 md:p-12 flex flex-col gap-6">
+              <div className="flex gap-x-4 justify-between items-center">
+                <div>
+                  <p className="text-3xl align-bottom">
+                    Usuario{" "}
+                    <span className="text-secondary">#{user?.ID_USER}</span>
+                  </p>
+                  <p className="text-gray-500">{user?.EMAIL}</p>
+                </div>
+                {loggedIn && sessionUser?.role === "Administrador" ? (
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setFormEnable(true)}
+                      className="px-4 py-2 rounded-md bg-sky-600 hover:cursor-pointer hover:bg-sky-700 text-white"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDelete}
+                      className="px-4 py-2 rounded-md bg-red-800 hover:cursor-pointer hover:bg-red-900 text-white"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-6">
+                <Card>
+                  <div className="leading-7">
+                    <p className="text-2xl mb-1">Datos personales</p>
+                    <p>
+                      Nombre: {user?.NAMES} {user?.LASTNAMES}
+                    </p>
+                    <p>Email: {user?.EMAIL}</p>
+                  </div>
+                </Card>
+                <Card>
+                  <div className="leading-7">
+                    <p className="text-2xl mb-1">Credenciales</p>
+                    <p>Usuario: {user?.NAME_USER}</p>
+                    <p>Rol: {user?.ID_ROLE ?? user?.ROLE}</p>
+                  </div>
+                </Card>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
     </div>

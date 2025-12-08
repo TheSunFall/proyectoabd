@@ -13,6 +13,7 @@ create table individual (
    approx_age    integer not null,
    health_status varchar2(250) not null,
    register_date date not null,
+   last_sighting date null,
    constraint pk_individual primary key ( id_individual )
 );
 
@@ -119,67 +120,3 @@ alter table threat_report
 alter table usr
    add constraint fk_usr_relations_role foreign key ( id_role )
       references role ( id_role );
-
-CREATE OR REPLACE TRIGGER trg_generar_id_indv
-BEFORE INSERT ON individual FOR EACH ROW
-DECLARE
-    v_num number;
-BEGIN
-    SELECT COUNT(id_individual) + 1 INTO v_num
-    FROM individual;
-    :NEW.id_individual := 'IND' || LPAD(v_num, 7, '0');
-END;
-
-CREATE OR REPLACE TRIGGER trg_generar_id_usuario
-BEFORE INSERT ON usr FOR EACH ROW
-DECLARE
-    v_num number;
-BEGIN
-    SELECT COUNT(id_user) + 1 INTO v_num
-    FROM usr;
-    :NEW.id_user := 'USR' || LPAD(v_num, 7, '0');
-END;
-
-CREATE OR REPLACE TRIGGER trg_generar_id_esp_habitat
-BEFORE INSERT ON specie_habitat FOR EACH ROW
-DECLARE
-    v_num number;
-BEGIN
-    SELECT COUNT(id_ind_habit) + 1 INTO v_num
-    FROM specie_habitat;
-    :NEW.id_ind_habit := 'SH' || LPAD(v_num, 13, '0');
-END;
-
-create or replace PROCEDURE p_insertar_indv(
-    p_gender IN individual.gender%TYPE,
-    p_approx_age IN individual.approx_age%TYPE,
-    p_health IN individual.health_status%TYPE,
-    p_id_hab IN habitat.id_habitat%TYPE,
-    p_id_sp IN specie.id_specie%TYPE,
-    p_start IN specie_habitat.start_date_ind%TYPE DEFAULT SYSDATE,
-    p_end IN specie_habitat.end_date_ind%TYPE DEFAULT ADD_MONTHS(SYSDATE, 12),
-    p_msg OUT varchar2
-) IS
-    v_ind_hab individual.id_ind_habit%TYPE;
-BEGIN
-    BEGIN
-        SELECT id_ind_habit 
-        INTO v_ind_hab
-        FROM specie_habitat 
-        WHERE id_habitat = p_id_hab AND id_specie = p_id_sp;
-    EXCEPTION
-        WHEN NO_DATA_FOUND THEN
-            -- Si no se encuentra, insertamos un nuevo registro y obtenemos el id_ind_habit
-            INSERT INTO specie_habitat (id_habitat, id_specie, start_date_ind, end_date_ind)
-            VALUES (p_id_hab, p_id_sp, p_start, p_end)
-            RETURNING id_ind_habit INTO v_ind_hab;
-    END;
-    INSERT INTO individual
-    VALUES ('1', v_ind_hab, p_gender, p_approx_age, p_health, SYSDATE);
-    COMMIT;
-    p_msg := 'Success';
-    EXCEPTION
-        WHEN OTHERS THEN
-            ROLLBACK;
-            p_msg := SQLERRM;
-END;

@@ -1,10 +1,10 @@
 "use client";
 
-import type React from "react";
 import { useRouter } from "next/navigation";
+import type React from "react";
 import { useEffect, useState } from "react";
+import type { Habitat } from "@/app/lib/types/habitat";
 import type { Specie } from "@/app/lib/types/specie";
-import { Habitat } from "@/app/lib/types/habitat";
 
 export default function Individual() {
   const router = useRouter();
@@ -48,7 +48,6 @@ export default function Individual() {
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    console.log(formData);
 
     await fetch("/api/individuals", {
       method: "POST",
@@ -106,7 +105,8 @@ export default function Individual() {
                 required
                 className="border-none text-foreground bg-teal-700 p-2.5 rounded-lg hover:bg-teal-800"
               >
-                <option value="Bueno">Bueno</option>
+                <option value="Saludable">Saludable</option>
+                <option value="Herido leve">Herido leve</option>
                 <option value="Malo">Malo</option>
               </select>
             </div>

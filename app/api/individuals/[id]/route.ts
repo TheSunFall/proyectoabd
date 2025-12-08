@@ -1,8 +1,9 @@
+import type { NextRequest } from "next/server";
 import { connectToOracle } from "@/app/lib/db";
 
 export async function GET(
-  request: Request,
-  { params }: { params: { id: string } },
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
   const { searchParams } = new URL(request.url);
@@ -34,8 +35,16 @@ export async function GET(
         WHERE TRIM(i.id_individual) = :id_individual`,
         { id_individual: `${id}` },
       );
-      const res = indv.rows?.concat(specie.rows).concat(habit.rows).reduce((acc, obj) => Object.assign(acc, obj), {});
-      const rows = {...res, sightings: sg.rows};
+      const combinedRows = [
+        ...(indv.rows ?? []),
+        ...(specie.rows ?? []),
+        ...(habit.rows ?? []),
+      ];
+      const res = combinedRows.reduce<Record<string, unknown>>(
+        (acc, obj) => ({ ...acc, ...(obj as Record<string, unknown>) }),
+        {},
+      );
+      const rows = { ...res, sightings: sg.rows };
       return new Response(JSON.stringify({ success: true, rows }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
@@ -65,24 +74,21 @@ export async function GET(
 }
 
 export async function PUT(
-  request: Request,
-  { params }: { params: { id: string } },
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
   const body = await request.json();
-  const { gender, approx_age } = body;
+  const { approx_age, health_status, id_habitat } = body;
   const connection = await connectToOracle();
   try {
-    const result = await connection.execute(
-      `UPDATE individual
-      SET 
-        gender = COALESCE(:gender, gender),
-        approx_age      = COALESCE(:approx_age, approx_age),
-      WHERE id_individual = :id_individual`,
+    const result = await connection.execute<{ exit_msg: string }>(
+      `BEGIN p_upd_indv(:id_individual, :approx_age, :health_status, :id_habitat); END;`,
       {
         id_individual: `${id}`,
-        gender,
         approx_age,
+        health_status,
+        id_habitat,
       },
       { autoCommit: true },
     );
@@ -105,12 +111,19 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: Request,
-  { params }: { params: { id: string } },
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
   const connection = await connectToOracle();
   try {
+    // Delete sightings first (foreign key constraint)
+    await connection.execute(
+      `DELETE FROM sighting WHERE TRIM(id_individual) = :id_individual`,
+      { id_individual: `${id}` },
+      { autoCommit: true },
+    );
+    // Then delete the individual
     const result = await connection.execute(
       `DELETE FROM individual WHERE TRIM(id_individual) = :id_individual`,
       { id_individual: `${id}` },

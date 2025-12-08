@@ -46,14 +46,14 @@ export default function Navbar() {
             Avistamientos
           </Link>
           <Link
-            href="/services"
+            href="/threats"
             className={`hidden md:inline p-2 hover:text-highlight-text-hover hover:font-bold ${
-              pathname.match("/services*")
+              pathname.match("/threats*")
                 ? "text-highlight-text font-semibold"
                 : "text-foreground-secondary"
             }`}
           >
-            Personas
+            Amenazas
           </Link>
           {loggedIn ? (
             <Dropdown title={user?.username ?? ""}>
@@ -70,7 +70,7 @@ export default function Navbar() {
                 onClick={() => {
                   logout();
                   router.refresh();
-                }}  
+                }}
               >
                 Cerrar sesión
               </button>

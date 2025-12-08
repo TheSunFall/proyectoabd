@@ -3,20 +3,21 @@
 import Link from "next/link";
 import type React from "react";
 import { useEffect, useState } from "react";
-import SightingsCard from "@/components/SightingsCard";
-import type { SightingSpecie } from "../lib/types/sightinSpecie";
+import Card from "@/components/Card";
+import { useAuth } from "../lib/AuthContext";
+import type { SightingSummary } from "../lib/types/sighting";
 
 export default function Sightings() {
-  const [sightingsList, setSightings] = useState<SightingSpecie[]>([]);
+  const [sightingsList, setSightings] = useState<SightingSummary[]>([]);
+  const { user, loggedIn, ready, logout } = useAuth();
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
-    // call your API when the page is mounted
     const fetchData = async () => {
       setLoading(true);
       try {
-        const res = await fetch("/api/sightings"); // change to your API
+        const res = await fetch("/api/sightings");
         const json = await res.json();
         setSightings(json.rows);
       } catch (err: any) {
@@ -43,7 +44,7 @@ export default function Sightings() {
   const search = async (term: string) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/species?name=${term}`);
+      const res = await fetch(`/api/sightings?searchval=${term}`);
       const json = await res.json();
       setSightings(json.rows);
     } catch (err: any) {
@@ -72,7 +73,7 @@ export default function Sightings() {
               <input
                 name="searchval"
                 type="text"
-                placeholder="Buscar por nombre común o científico"
+                placeholder="Buscar por ID, usuario, especie"
                 className="w-full rounded-md border border-primary px-4 py-2 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-secondary"
                 onChange={handleInputChange}
               />
@@ -83,18 +84,22 @@ export default function Sightings() {
                 Buscar
               </button>
             </form>
-            <Link href={"/species/new"}>
-              <button
-                type="button"
-                className={`rounded-md px-4 py-2 text-white shadow-sm bg-secondary hover:bg-secondary-hover hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300`}
-              >
-                +Agregar
-              </button>
+            <Link href={"/sightings/new"}>
+              {loggedIn? (
+                <button
+                  type="button"
+                  className={`rounded-md px-4 py-2 text-white shadow-sm bg-secondary hover:bg-secondary-hover hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300`}
+                >
+                  + Agregar
+                </button>
+              ) : (
+                ""
+              )}
             </Link>
           </div>
 
           <section className="w-full rounded-lg p-4 md:p-6 shadow-sm">
-            <h2 className="mb-4 text-lg font-semibold">Resultados</h2>
+            <h2 className="mb-4 text-2xl font-semibold">Resultados</h2>
             <div className="flex flex-col gap-6">
               {loading ? (
                 <div className="text-center text-gray-500 py-8 text-lg">
@@ -105,15 +110,27 @@ export default function Sightings() {
                   No se encontraron resultados.
                 </div>
               ) : (
-                sightingsList.map((t: SightingSpecie, idx: number) =>
-                  SightingsCard(
-                    t.ID_SIGHTING,
-                    t.COMMON_NAME,
-                    t.COORDINATES,
-                    t.DATETIME,
-                    idx,
-                  ),
-                )
+                sightingsList.map((s: SightingSummary, idx: number) => (
+                  <Card
+                    key={s.ID_SIGHTING ?? idx}
+                    href={`/sightings/${s.ID_SIGHTING}`}
+                  >
+                    <div className="flex flex-row gap-6 align-bottom">
+                      <div>
+                        <p className="text-xl font-bold">{s.COMMON_NAME}</p>
+                        <p>Individuo {s.ID_INDIVIDUAL}</p>
+                        <p>Registrado por {s.NAME_USER}</p>
+                      </div>
+                      <div className="mt-auto">
+                        <p>
+                          El {s.DATETIME.toString().split("T")[0]} a las{" "}
+                          {s.DATETIME.toString().split("T")[1]}
+                        </p>
+                        <p>En {s.COORDINATES}</p>
+                      </div>
+                    </div>
+                  </Card>
+                ))
               )}
             </div>
           </section>

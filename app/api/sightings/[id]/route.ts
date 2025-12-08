@@ -1,14 +1,15 @@
+import type { NextRequest } from "next/server";
 import { connectToOracle } from "@/app/lib/db";
 
 export async function GET(
-  _request: Request,
-  { params }: { params: { id: string } },
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
   const connection = await connectToOracle();
   try {
     const result = await connection.execute(
-      `SELECT * FROM sightings WHERE TRIM(id_sighting) = :id_sighting`,
+      `SELECT * FROM sighting JOIN individual USING(id_individual) JOIN usr USING(id_user) WHERE TRIM(id_sighting) = :id_sighting`,
       { id_sighting: `${id}` },
     );
     const rows = result.rows;
@@ -29,14 +30,14 @@ export async function GET(
   }
 }
 
-export async function PUT(request: Request) {
+export async function PUT(request: NextRequest) {
   const body = await request.json();
   const { id_sighting, id_specie, id_user, datetime, coordinates, notes } =
     body;
   const connection = await connectToOracle();
   try {
     const result = await connection.execute(
-      `UPDATE sightings
+      `UPDATE sighting
       SET 
         id_specie = COALESCE(:id_specie, id_specie),
         id_user      = COALESCE(:id_user, id_user),
@@ -72,13 +73,16 @@ export async function PUT(request: Request) {
   }
 }
 
-export async function DELETE({ params }: { params: { id: string } }) {
+export async function DELETE(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
   const { id } = await params;
   const connection = await connectToOracle();
   try {
     const result = await connection.execute(
-      `DELETE FROM sightings WHERE TRIM(id_sighting) = :id_sighting`,
-      { id_specie: `${id}` },
+      `DELETE FROM sighting WHERE TRIM(id_sighting) = :id_sighting`,
+      { id_sighting: `${id}` },
     );
     const rows = result.rows;
     return new Response(JSON.stringify({ success: true, rows }), {

@@ -15,13 +15,13 @@ export default function Card({ img_url, href, children, ...props }: CardProps) {
     return href ? (
       <a
         href={href}
-        className={`${props.className} p-6 flex gap-4 rounded-xl bg-primary-bg text-foreground-secondary shadow-xl outline outline-gray-800 ${href ? "hover:bg-primary-bg-hover hover:cursor-pointer" : "cursor-default"} `}
+        className={`${props.className} p-6 flex gap-4 rounded-xl bg-primary-bg text-foreground-secondary shadow-xl outline outline-gray-800 cursor-pointer hover:bg-primary-bg-hover`}
       >
         {children}
       </a>
     ) : (
       <div
-        className={`p-6 flex gap-4 rounded-xl bg-primary-bg text-foreground-secondary shadow-xl outline outline-gray-800 ${href ? "hover:bg-primary-bg-hover hover:cursor-pointer" : "cursor-default"}`}
+        className={`${props.className} p-6 flex gap-4 rounded-xl bg-primary-bg text-foreground-secondary shadow-xl outline outline-gray-800`}
       >
         {children}
       </div>
@@ -40,7 +40,7 @@ export default function Card({ img_url, href, children, ...props }: CardProps) {
       ) : (
         ""
       )}
-      <div className="flex flex-row gap-4">{children}</div>
+      <div className="w-full">{children}</div>
     </Parent>
   );
 }

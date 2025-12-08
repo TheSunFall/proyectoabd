@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type React from "react";
-import ImageSelector from "@/components/ImageSelector";
+import { useAuth } from "@/app/lib/AuthContext";
 
 export default function Page() {
   const router = useRouter();
+  const { login } = useAuth();
   async function register(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
@@ -16,15 +17,29 @@ export default function Page() {
       body: JSON.stringify({
         names: formData.get("names"),
         lastnames: formData.get("lastnames"),
-        username: formData.get("username"),
+        name_user: formData.get("username"),
         password: formData.get("password"),
         email: formData.get("email"),
       }),
     });
     const data = await res.json();
     if (res.ok) {
-      localStorage.setItem("token", data.token);
-      router.push("/");
+      alert("Registro exitoso. Iniciando sesión...");
+      const loginRes = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name_user: formData.get("username"),
+          password: formData.get("password"),
+        }),
+      });
+      const loginData = await loginRes.json();
+      if (loginRes.ok) {
+        login(loginData.token);
+        router.push("/");
+      } else {
+        alert(loginData.error ?? "Error al iniciar sesión automáticamente.");
+      }
     } else {
       alert(data.error);
     }
@@ -38,7 +53,6 @@ export default function Page() {
         <div className="flex flex-col md:flex-row gap-8">
           <div className="flex flex-col items-center gap-4">
             <h1 className="text-2xl">Cree su cuenta</h1>
-            <ImageSelector name="uploadimg" className="w-32 h-32" />
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor="username">Nombre de usuario:</label>

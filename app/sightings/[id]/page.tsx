@@ -1,62 +1,66 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
-import ImageSelector from "@/components/ImageSelector";
+import { useAuth } from "@/app/lib/AuthContext";
+import type { Sighting, SightingFull } from "@/app/lib/types/sighting";
+import Card from "@/components/Card";
 
-export default function Species({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const id = React.use(params);
-  const [_specie, setSpecie] = useState();
-  const [loading, setLoading] = useState(true);
-  const [formEnable, _setFormEnable] = useState(false);
+export default function ({ params }: { params: Promise<{ id: string }> }) {
+  const router = useRouter();
+  const { user, loggedIn } = useAuth();
+  const { id } = React.use(params);
+  const [sighting, setSighting] = useState<SightingFull>();
+  const [loading, setLoading] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    setToken(localStorage.getItem("token"));
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/species/${id}`);
-        const json = await res.json();
-        setSpecie(json.rows[0]);
-      } catch (err: any) {
-        console.log(err.message);
-      } finally {
+        const res = await fetch(`/api/sightings/${id}`);
+        if (res.ok) {
+          const json = await res.json();
+          setSighting(json.rows[0]);
+        } else {
+          console.log(await res.json());
+        }
+        setLoading(false);
+      } catch (err: unknown) {
+        if (err instanceof Error) {
+          console.error(err.message);
+        } else {
+          console.error("Ha ocurrido un error");
+        }
         setLoading(false);
       }
     };
+
     fetchData();
   }, [id]);
 
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    console.log(formData);
-
-    const res: Response = await fetch("/api/species", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        id_specie: 3,
-        scientific_name: formData.get("scientific_name"),
-        common_name: formData.get("common_name"),
-        risk_category: formData.get("risk_category"),
-        estimated_pop: formData.get("estimated_pop"),
-        description: formData.get("description_esp"),
-      }),
-    })
-      .then((res) => res.json())
-      .catch((error) => {
-        alert("Hubo un error al registrar. Intente de nuevo");
-        console.log(error);
+  async function handleDelete() {
+    const proceed = confirm(
+      "¿Está seguro de eliminar a este avistamiento? Esta acción no se puede revertir.",
+    );
+    if (proceed) {
+      const res = await fetch(`/api/sightings/${id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
-    if (res.ok) {
-      alert("Registro exitoso");
-    } else {
-      console.log(res);
+      if (res.ok) {
+        alert("Eliminación exitosa");
+        router.push("/sightings");
+      } else {
+        alert(res.json());
+      }
     }
   }
 
@@ -64,91 +68,65 @@ export default function Species({
     <div className="h-full w-full">
       {loading ? (
         <div className="text-center text-gray-500 py-8 text-lg">
-          Cargando especie...
+          Cargando avistamiento...
         </div>
       ) : (
-        <form
-          onSubmit={submit}
-          className="w-11/12 md:h-1/2 mx-auto px-4 md:px-16 py-6 flex flex-col md:grid md:grid-cols-[1fr_1fr_3fr] md:grid-rows-[repeat(4,1fr)_3fr_1fr] gap-6 items-center"
-        >
-          <ImageSelector
-            classes="md:row-start-1 md:row-end-6 justify-self-center"
-            enable={formEnable}
-            name="uploadimg"
-          />
-
-          <label htmlFor="scientific_name">Nombre científico: </label>
-          <input
-            name="scientific_name"
-            type="text"
-            required
-            className={`w-full rounded-md px-4 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-secondary ${
-              formEnable ? "border border-primary" : "border-none"
-            }`}
-          />
-          <label htmlFor="common_name">Nombre común: </label>
-          <input
-            name="common_name"
-            type="text"
-            required
-            className={`w-full rounded-md px-4 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-secondary ${
-              formEnable ? "border border-primary" : "border-none"
-            }`}
-          />
-          <label htmlFor="risk_category">Categoría de riesgo: </label>
-          <select
-            name="risk_category"
-            required
-            className="border-none text-foreground bg-primary-bg p-3 rounded-xl hover:bg-primary-bg-hover"
-          >
-            <option value="EX">Extinta</option>
-            <option value="EW">Extinta en Estado Silvestre</option>
-            <option value="CR">En Peligro Crítico</option>
-            <option value="EN">En Peligro</option>
-            <option value="VU">Vulnerable</option>
-            <option value="NT">Casi Amenazada</option>
-            <option value="LC">Preocupación Menor </option>
-            <option value="DD">Datos Insuficientes</option>
-            <option value="NE">No Evaluada</option>
-          </select>
-          <label htmlFor="estimated_pop">Población estimada: </label>
-          <input
-            name="estimated_pop"
-            type="number"
-            min={0}
-            step={1}
-            readOnly={!formEnable}
-            required
-            className={`w-full rounded-md px-4 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-secondary ${
-              formEnable ? "border border-primary" : "border-none"
-            }`}
-          />
-          <label htmlFor="description_esp">Descripción: </label>
-          <textarea
-            name="description_esp"
-            readOnly={!formEnable}
-            required
-            className={`w-full h-full rounded-md px-4 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-secondary ${
-              formEnable ? "border border-primary" : "border-none bg-primary-bg"
-            }`}
-          />
-          <div className="col-start-2 col-end-4 justify-self-end flex gap-4">
-            <button
-              type="reset"
-              style={{ display: `${formEnable ? "initial" : "none"}` }}
-              className="rounded-md px-4 py-2 text-white shadow-sm bg-red-800 hover:bg-red-700 hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300"
+        <div className="w-full h-full">
+          <div className="w-full h-full p-16 flex flex-col gap-6">
+            <div className="flex gap-x-4 justify-between">
+              <p className="text-3xl align-bottom">
+                Avistamiento{" "}
+                <span className="text-secondary">#{sighting?.ID_SIGHTING}</span>
+              </p>
+              <div>
+                {loggedIn? (
+                  <button
+                    type="button"
+                    onClick={() => handleDelete()}
+                    className="px-4 py-2 rounded-md bg-red-800 hover:cursor-pointer hover:bg-red-900"
+                  >
+                    Eliminar
+                  </button>
+                ) : (
+                  ""
+                )}
+              </div>
+            </div>
+            <Link
+              href={`/invididuals/${sighting?.ID_INDIVIDUAL}`}
+              className="text-2xl hover:brightness-150"
             >
-              Borrar todo
-            </button>
-            <button
-              type="submit"
-              style={{ display: `${formEnable ? "initial" : "none"}` }}
-              className="rounded-md px-4 py-2 text-white shadow-sm bg-lime-800 hover:bg-lime-700 hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300"
+              Individuo{" "}
+              <span className="text-primary">{sighting?.ID_INDIVIDUAL}</span>
+            </Link>
+            <Link
+              href={`/users/${sighting?.ID_USER}`}
+              className="text-2xl hover:brightness-150"
             >
-              Confirmar
-            </button>
+              Registrado por{" "}
+              <span className="text-primary">{sighting?.NAME_USER}</span>
+            </Link>
+            <Card img_url="">
+              <div>
+                <p className="text-2xl">Datos de avistamiento</p>
+                <p>
+                  Fecha:{" "}
+                  {sighting?.DATETIME
+                    ? new Date(sighting.DATETIME).toLocaleDateString()
+                    : ""}
+                </p>
+                <p>
+                  Hora:{" "}
+                  {sighting?.DATETIME
+                    ? new Date(sighting.DATETIME).toLocaleTimeString()
+                    : ""}
+                </p>
+                <p>Ubicación: {sighting?.COORDINATES}</p>
+                <p>Notas adicionales: {sighting?.NOTES}</p>
+              </div>
+            </Card>
           </div>
-        </form>
+        </div>
       )}
     </div>
   );

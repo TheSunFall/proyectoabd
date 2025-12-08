@@ -31,9 +31,9 @@ export async function POST(request: Request) {
 
   const { ID_USER, USR, ROLE } = user;
   const token = jwt.sign(
-    { id: ID_USER, name_user: USR, role: ROLE },
+    { id: ID_USER, username: USR, role: ROLE },
     JWT_SECRET,
-    { expiresIn: "1h" },
+    { expiresIn: "24h" },
   );
   console.log(ID_USER, USR, ROLE);
   return NextResponse.json({ token });

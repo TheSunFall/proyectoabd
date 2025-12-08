@@ -1,82 +1,89 @@
+import type { NextRequest } from "next/server";
+import OracleDB from "oracledb";
 import { connectToOracle } from "@/app/lib/db";
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const name = searchParams.get("name");
+  const scientificName = searchParams.get("scientific_name");
   const connection = await connectToOracle();
   try {
-    if (name) {
-      const result = await connection.execute(
-        `SELECT * FROM habitat WHERE name_habit LIKE :nm`,
-        { nm: `%${name}%` },
-      );
-      const rows = result.rows;
-      return new Response(JSON.stringify({ success: true, rows }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
-    } else {
-      const result = await connection.execute(
-        `SELECT * FROM habitat ORDER BY id_habitat FETCH FIRST 10 ROWS ONLY`,
-      );
-      const rows = result.rows;
-      return new Response(JSON.stringify({ success: true, rows }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-  } catch (error: any) {
-    return new Response(
-      JSON.stringify({ success: false, error: error.message }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      },
-    );
+    const result = scientificName
+      ? await connection.execute(
+          `SELECT * FROM specie WHERE scientific_name LIKE :nm`,
+          { nm: `%${scientificName}%` },
+        )
+      : await connection.execute(
+          `SELECT * FROM specie ORDER BY id_specie FETCH FIRST 10 ROWS ONLY`,
+        );
+    const rows = result.rows;
+    return new Response(JSON.stringify({ success: true, rows }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Internal server error";
+    return new Response(JSON.stringify({ success: false, error: message }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
   } finally {
     await connection.close();
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   const body = await request.json();
   const {
-    id_habitat,
     scientific_name,
     common_name,
     risk_category,
-    estimated_pop,
-    description,
-    img_file,
+    estimated_population,
+    description_esp,
   } = body;
+
   const connection = await connectToOracle();
   try {
-    const result = await connection.execute(
-      `INSERT INTO species (id_specie, scientific_name, common_name, risk_category, estimated_population, description_esp)
-             VALUES (:id_specie, :scientific_name, :common_name, :risk_category, :estimated_pop, :description)`,
+    const result = await connection.execute<{ p_msg: string }>(
+      `BEGIN
+        p_insertar_specie(
+          :p_scientific_name,
+          :p_common_name,
+          :p_risk_category,
+          :p_estimated_population,
+          :p_description_esp,
+          :p_msg
+        );
+      END;`,
       {
-        id_specie,
-        scientific_name,
-        common_name,
-        risk_category,
-        estimated_pop,
-        description,
+        p_scientific_name: scientific_name,
+        p_common_name: common_name,
+        p_risk_category: risk_category,
+        p_estimated_population:
+          estimated_population !== undefined && estimated_population !== null
+            ? Number(estimated_population)
+            : null,
+        p_description_esp: description_esp,
+        p_msg: { dir: OracleDB.BIND_OUT, type: OracleDB.STRING },
       },
       { autoCommit: true },
     );
 
-    return new Response(JSON.stringify({ success: true, result }), {
-      status: 201,
-      headers: { "Content-Type": "application/json" },
-    });
-  } catch (error: any) {
+    const message = result.outBinds?.p_msg as string | undefined;
     return new Response(
-      JSON.stringify({ success: false, error: error.message }),
+      JSON.stringify({ success: true, message: message ?? "Success" }),
       {
-        status: 500,
+        status: 201,
         headers: { "Content-Type": "application/json" },
       },
     );
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Internal server error";
+    return new Response(JSON.stringify({ success: false, error: message }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
   } finally {
     await connection.close();
   }

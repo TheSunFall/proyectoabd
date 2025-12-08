@@ -1,8 +1,9 @@
+import type { NextRequest } from "next/server";
 import { connectToOracle } from "@/app/lib/db";
 
 export async function GET(
-  _request: Request,
-  { params }: { params: { id: string } },
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
   const connection = await connectToOracle();
@@ -17,25 +18,22 @@ export async function GET(
       headers: { "Content-Type": "application/json" },
     });
   } catch (err: unknown) {
-    if (err instanceof Error) {
-      return new Response(
-        JSON.stringify({ success: false, error: err.message }),
-        {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
-    }
+    const message =
+      err instanceof Error ? err.message : "Internal server error";
+    return new Response(JSON.stringify({ success: false, error: message }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
   } finally {
     await connection.close();
   }
 }
 
 export async function PUT(
-  request: Request,
-  { params }: { params: { id: string } },
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
 ) {
-  const { id } = params;
+  const { id } = await params;
   const body = await request.json();
   const {
     scientific_name,
@@ -72,23 +70,20 @@ export async function PUT(
       headers: { "Content-Type": "application/json" },
     });
   } catch (err: unknown) {
-    if (err instanceof Error) {
-      return new Response(
-        JSON.stringify({ success: false, error: err.message }),
-        {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
-    }
+    const message =
+      err instanceof Error ? err.message : "Internal server error";
+    return new Response(JSON.stringify({ success: false, error: message }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
   } finally {
     await connection.close();
   }
 }
 
 export async function DELETE(
-  _request: Request,
-  { params }: { params: { id: string } },
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
   const connection = await connectToOracle();
@@ -106,15 +101,12 @@ export async function DELETE(
       headers: { "Content-Type": "application/json" },
     });
   } catch (err: unknown) {
-    if (err instanceof Error) {
-      return new Response(
-        JSON.stringify({ success: false, error: err.message }),
-        {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
-    }
+    const message =
+      err instanceof Error ? err.message : "Internal server error";
+    return new Response(JSON.stringify({ success: false, error: message }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
   } finally {
     await connection.close();
   }

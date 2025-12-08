@@ -26,7 +26,7 @@ CONNECT [nombre]/[contraseña]@localhost:1521/XEPDB1;
 
 Notas: 
 
-* Se puede usar cualquier nombre y contraseña siempre que no empiecen en "c++". 
+* Se puede usar cualquier nombre y contraseña siempre que no empiecen en "c##". 
 * Puede ser necesario cambiar "localhost" por la dirección IP de la computadora. 
 * Si no está utilizando Oracle Express, reemplazar `XEPDB1` por el nombre de su contenedor (p.ej. `PRBORCL`)
 

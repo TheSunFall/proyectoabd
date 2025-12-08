@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { connectToOracle } from "@/app/lib/db";
+import OracleDB from "oracledb";
 
 export async function POST(request: Request) {
   const { names, lastnames, name_user, password, email } = await request.json();
@@ -11,14 +12,30 @@ export async function POST(request: Request) {
   const connection = await connectToOracle();
 
   try {
-    await connection.execute(
-      `INSERT INTO usr VALUES ('13', '1', :names, :lastnames, :name_user, :password, :email)`,
-      { names, lastnames, name_user, password, email },
+    const result = (await connection.execute(
+      `BEGIN p_insertar_usuario(:name_user, :passwd, :email, :names, :lastnames, p_msg => :msg); END;`,
+      {
+        name_user,
+        passwd: password,
+        email,
+        names,
+        lastnames,
+        msg: { dir: OracleDB.BIND_OUT, type: OracleDB.STRING },
+      },
       { autoCommit: true },
-    );
+    )) as unknown as { outBinds?: Record<string, unknown> };
 
-    return NextResponse.json({ success: true });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    const msg = result.outBinds?.msg as string | undefined;
+    
+    if (msg?.toLowerCase().includes("success")) {
+      return NextResponse.json({ success: true, message: msg });
+    } else {
+      return NextResponse.json({ error: msg ?? "Registration failed" }, { status: 500 });
+    }
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return NextResponse.json({ error: msg }, { status: 500 });
+  } finally {
+    await connection.close();
   }
 }

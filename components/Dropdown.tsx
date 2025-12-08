@@ -67,7 +67,7 @@ export default function Dropdown({
         </svg>
       </button>
 
-      <select
+      <div
         className={`w-full min-w-fit right-0 absolute bg-primary-bg rounded-md shadow-xl z-10 opacity-0 ${clickable ? (isOpen ? "opacity-100 block" : "opacity-0 hidden") : "hidden group-hover:opacity-100 group-hover:block"} transition-opacity duration-300 ease-in-out`}
       >
         {React.Children.map(children, (child) => {
@@ -87,7 +87,7 @@ export default function Dropdown({
           }
           return child;
         })}
-      </select>
+      </div>
     </div>
   );
 }

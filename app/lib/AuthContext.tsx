@@ -41,15 +41,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setReady(true);
   }, []);
 
-  function login(token: string) {
+  async function login(token: string) {
     localStorage.setItem("token", token);
     const decoded = jwtDecode<UserPayload>(token);
     setUser(decoded);
   }
 
   function logout() {
+    cookieStore.delete("token");
     localStorage.removeItem("token");
     setUser(null);
+    window.location.reload();
   }
 
   return (
