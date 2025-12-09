@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/app/lib/AuthContext";
-import type { User } from "@/app/lib/types/User";
+import type { UserSightings } from "@/app/lib/types/User";
+import type { Sighting } from "@/app/lib/types/sighting";
 import Card from "@/components/Card";
 
 export default function ProfilePage({
@@ -14,7 +15,7 @@ export default function ProfilePage({
   const router = useRouter();
   const { id } = React.use(params);
   const { loggedIn, user: sessionUser } = useAuth();
-  const [user, setUser] = useState<User>();
+  const [user, setUser] = useState<UserSightings>();
   const [loading, setLoading] = useState(true);
   const [formEnable, setFormEnable] = useState(false);
   const [token, setToken] = useState<string | null>(null);
@@ -84,7 +85,7 @@ export default function ProfilePage({
     });
     if (res.ok) {
       alert("Eliminación exitosa");
-      router.push("/users");
+      router.push("/profiles");
     } else {
       const errorMessage = await res.text();
       alert(errorMessage);
@@ -232,7 +233,26 @@ export default function ProfilePage({
                     <p>Rol: {user?.ID_ROLE ?? user?.ROLE}</p>
                   </div>
                 </Card>
+
               </div>
+              <Card>
+                <div>
+                  <p className="text-2xl">Avistamientos recientes</p>
+                  <div className="md:m-4 grid md:grid-cols-3 gap-4">
+                    {(user?.sightings?.length === 0 ? (<p>Ningún avistamiento registrado</p>) : user?.sightings?.map(
+                      (sg: Sighting, idx: number) => (
+                        <Card key={sg.ID_SIGHTING ?? idx}>
+                          <div>
+                            <p>Fecha y hora: {sg.DATETIME.toString()}</p>
+                            <p>Ubicación: {sg.COORDINATES}</p>
+                            <p>{sg.NOTES}</p>
+                          </div>
+                        </Card>
+                      ),
+                    ))}
+                  </div>
+                </div>
+              </Card>
             </div>
           )}
         </div>

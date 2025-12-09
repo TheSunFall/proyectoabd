@@ -17,13 +17,30 @@ export async function GET(
       },
     )) as unknown as { outBinds?: Record<string, unknown> };
 
-    const cursor = result.outBinds?.cursor as AsyncIterable<unknown>;
-    const rows = [];
-    for await (const row of cursor) {
-      rows.push(row);
+    const userCursor = result.outBinds?.cursor as AsyncIterable<unknown>;
+    const userRows: unknown[] = [];
+    for await (const row of userCursor) {
+      userRows.push(row);
     }
+    const sightingsResult = (await connection.execute(
+      `BEGIN OPEN :cursor FOR SELECT * FROM ecowild_dba.v_avistamientos_guardabosques WHERE TRIM(ID_USER) = TRIM(:id_user); END;`,
+      {
+        id_user: id,
+        cursor: { dir: OracleDB.BIND_OUT, type: OracleDB.CURSOR },
+      },
+    )) as unknown as { outBinds?: Record<string, unknown> };
 
-    return new Response(JSON.stringify({ success: true, rows }), {
+    const sightingsCursor = sightingsResult.outBinds?.cursor as AsyncIterable<unknown>;
+    const sightings: unknown[] = [];
+    for await (const s of sightingsCursor) {
+      sightings.push(s);
+    }
+    if (userRows.length > 0 && typeof userRows[0] === "object") {
+      (userRows[0] as Record<string, unknown>).sightings = sightings;
+    } else {
+      userRows.push({ sightings });
+    }
+    return new Response(JSON.stringify({ success: true, rows: userRows }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });

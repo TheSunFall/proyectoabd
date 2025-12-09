@@ -1,3 +1,19 @@
+CREATE OR REPLACE VIEW v_avistamientos_guardabosques AS
+    SELECT
+        sp.SCIENTIFIC_NAME AS Name_specie,
+        s.DATETIME AS Datetime,
+        s.COORDINATES AS Coordinates,
+        s.NOTES AS Notes,
+        u.NAME_USER AS Name_user,
+        u.ID_USER AS ID_User
+    FROM SIGHTING s
+    JOIN USR u ON s.ID_USER = u.ID_USER
+    JOIN ROLE r ON u.ID_ROLE = r.ID_ROLE
+    JOIN INDIVIDUAL i ON s.ID_INDIVIDUAL = i.ID_INDIVIDUAL
+    JOIN SPECIE_HABITAT sh ON i.ID_IND_HABIT = sh.ID_IND_HABIT
+    JOIN SPECIE sp ON sh.ID_SPECIE = sp.ID_SPECIE
+WHERE r.NAME_ROLE = 'Guardabosque';
+
 CREATE OR REPLACE TRIGGER trg_generar_id_esp
 BEFORE INSERT ON specie FOR EACH ROW
 DECLARE
