@@ -103,7 +103,7 @@ export async function DELETE(
   try {
     await connection.execute(
       `BEGIN
-        p_eliminar_usuario(:p_id_user);
+        ecowild_dba.p_eliminar_usuario(:p_id_user);
       END;`,
       { p_id_user: id },
       { autoCommit: true },

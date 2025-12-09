@@ -4,13 +4,13 @@ import { connectToOracle } from "@/app/lib/db";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const scientificName = searchParams.get("scientific_name") ?? null;
+  const searchval = searchParams.get("searchval") ?? null;
   const connection = await connectToOracle();
   try {
     const result = (await connection.execute(
-      `BEGIN ecowild_dba.p_get_especies(:search, :cursor); END;`,
+      `BEGIN ecowild_dba.p_get_habitats(:search, :cursor); END;`,
       {
-        search: scientificName,
+        search: searchval,
         cursor: { dir: OracleDB.BIND_OUT, type: OracleDB.CURSOR },
       },
     )) as unknown as { outBinds?: Record<string, unknown> };
@@ -39,35 +39,26 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const body = await request.json();
   const {
-    scientific_name,
-    common_name,
-    risk_category,
-    estimated_population,
-    description_esp,
+    name_habit,
+    type_habit,
+    description_habit,
   } = body;
 
   const connection = await connectToOracle();
   try {
     const result = await connection.execute<{ p_msg: string }>(
       `BEGIN
-        ecowild_dba.p_insertar_specie(
-          :p_scientific_name,
-          :p_common_name,
-          :p_risk_category,
-          :p_estimated_population,
-          :p_description_esp,
+        ecowild_dba.p_insertar_habitat(
+          :p_name_habit,
+          :p_type_habit,
+          :p_description_habit,
           :p_msg
         );
       END;`,
       {
-        p_scientific_name: scientific_name,
-        p_common_name: common_name,
-        p_risk_category: risk_category,
-        p_estimated_population:
-          estimated_population !== undefined && estimated_population !== null
-            ? Number(estimated_population)
-            : null,
-        p_description_esp: description_esp,
+        p_name_habit: name_habit,
+        p_type_habit: type_habit,
+        p_description_habit: description_habit,
         p_msg: { dir: OracleDB.BIND_OUT, type: OracleDB.STRING },
       },
       { autoCommit: true },

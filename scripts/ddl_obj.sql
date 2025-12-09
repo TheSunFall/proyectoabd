@@ -678,6 +678,34 @@ BEGIN
 END p_get_specie;
 /
 
+CREATE OR REPLACE PROCEDURE p_get_habitats(
+    p_search IN VARCHAR2 DEFAULT NULL,
+    p_cursor OUT SYS_REFCURSOR
+) IS
+BEGIN
+    IF p_search IS NULL OR p_search = '' THEN
+        OPEN p_cursor FOR
+            SELECT * FROM habitat ORDER BY id_habitat FETCH FIRST 10 ROWS ONLY;
+    ELSE
+        OPEN p_cursor FOR
+            SELECT * FROM habitat
+            WHERE name_habit LIKE '%' || p_search || '%'
+            OR type_habit LIKE '%' || p_search || '%'
+            FETCH FIRST 10 ROWS ONLY;
+    END IF;
+END p_get_habitats;
+/
+
+CREATE OR REPLACE PROCEDURE p_get_habit(
+    p_id_habit IN habitat.id_habitat%TYPE,
+    p_cursor OUT SYS_REFCURSOR
+) IS
+BEGIN
+    OPEN p_cursor FOR
+        SELECT * FROM habitat WHERE TRIM(id_habitat) = TRIM(id_habitat);
+END p_get_habit;
+/
+
 CREATE OR REPLACE PROCEDURE p_get_avistamientos(
     p_search IN VARCHAR2 DEFAULT NULL,
     p_cursor OUT SYS_REFCURSOR

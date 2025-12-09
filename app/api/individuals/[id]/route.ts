@@ -25,9 +25,12 @@ export async function GET(
 
       // Get data from all cursors
       const indvCursor = result.outBinds?.cursor_indv as AsyncIterable<unknown>;
-      const habitatCursor = result.outBinds?.cursor_habitat as AsyncIterable<unknown>;
-      const specieCursor = result.outBinds?.cursor_specie as AsyncIterable<unknown>;
-      const sightingCursor = result.outBinds?.cursor_sighting as AsyncIterable<unknown>;
+      const habitatCursor = result.outBinds
+        ?.cursor_habitat as AsyncIterable<unknown>;
+      const specieCursor = result.outBinds
+        ?.cursor_specie as AsyncIterable<unknown>;
+      const sightingCursor = result.outBinds
+        ?.cursor_sighting as AsyncIterable<unknown>;
 
       const indv = [];
       const habitats = [];

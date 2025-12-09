@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   if (!name_user || !password) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
-  console.log(name_user, password)
+  console.log(name_user, password);
   const connection = await connectToOracle();
 
   try {
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     const id_user = result.outBinds?.id_user as string | undefined;
     const role = result.outBinds?.name_role as string | undefined;
     const msg = result.outBinds?.msg as string | undefined;
-    console.log(msg)
+    console.log(msg);
     if (!id_user || msg?.toLowerCase().includes("invalid")) {
       return NextResponse.json(
         { error: "Invalid credentials" },

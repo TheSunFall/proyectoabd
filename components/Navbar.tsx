@@ -55,12 +55,46 @@ export default function Navbar() {
           >
             Amenazas
           </Link>
+          {user?.role === "Administrador" && (
+            <>
+              <Link
+                href="/species"
+                className={`hidden md:inline p-2 hover:text-highlight-text-hover hover:font-bold ${
+                  pathname.match("/species*")
+                    ? "text-highlight-text font-semibold"
+                    : "text-foreground-secondary"
+                }`}
+              >
+                Especies
+              </Link>
+              <Link
+                href="/habitats"
+                className={`hidden md:inline p-2 hover:text-highlight-text-hover hover:font-bold ${
+                  pathname.match("/habitats*")
+                    ? "text-highlight-text font-semibold"
+                    : "text-foreground-secondary"
+                }`}
+              >
+                Hábitats
+              </Link>
+              <Link
+                href="/users"
+                className={`hidden md:inline p-2 hover:text-highlight-text-hover hover:font-bold ${
+                  pathname.match("/users*")
+                    ? "text-highlight-text font-semibold"
+                    : "text-foreground-secondary"
+                }`}
+              >
+                Usuarios
+              </Link>
+            </>
+          )}
           {loggedIn ? (
             <Dropdown title={user?.username ?? ""}>
               <button
                 type="button"
                 onClick={() => {
-                  router.push(`/profiles/${user?.id}`);
+                  router.push(`/users/${user?.id}`);
                 }}
               >
                 Perfil
