@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import OracleDB from "oracledb";
 import { connectToOracle } from "@/app/lib/db";
 
 export async function GET(
@@ -8,11 +9,20 @@ export async function GET(
   const { id } = await params;
   const connection = await connectToOracle();
   try {
-    const result = await connection.execute(
-      `SELECT * FROM species WHERE TRIM(id_specie) = :id_specie`,
-      { id_specie: `${id}` },
-    );
-    const rows = result.rows;
+    const result = (await connection.execute(
+      `BEGIN ecowild_dba.p_get_specie(:id_specie, :cursor); END;`,
+      {
+        id_specie: id,
+        cursor: { dir: OracleDB.BIND_OUT, type: OracleDB.CURSOR },
+      },
+    )) as unknown as { outBinds?: Record<string, unknown> };
+
+    const cursor = result.outBinds?.cursor as AsyncIterable<unknown>;
+    const rows = [];
+    for await (const row of cursor) {
+      rows.push(row);
+    }
+
     return new Response(JSON.stringify({ success: true, rows }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -45,30 +55,33 @@ export async function PUT(
 
   const connection = await connectToOracle();
   try {
-    const result = await connection.execute(
-      `UPDATE species
-      SET 
-        scientific_name = COALESCE(:scientific_name, scientific_name),
-        common_name      = COALESCE(:common_name, common_name),
-        risk_category     = COALESCE(:risk_category, risk_category),
-        estimated_population  = COALESCE(:estimated_population, estimated_population),
-        description_esp        = COALESCE(:description_esp, description_esp)
-      WHERE TRIM(id_specie) = :id_specie`,
+    const result = (await connection.execute(
+      `BEGIN ecowild_dba.p_upd_specie(:id_specie, :scientific_name, :common_name, :risk_category, :estimated_population, :description_esp, :msg); END;`,
       {
+        id_specie: id,
         scientific_name,
         common_name,
         risk_category,
-        estimated_population: parseInt(estimated_population, 10),
+        estimated_population,
         description_esp,
-        id_specie: id,
+        msg: { dir: OracleDB.BIND_OUT, type: OracleDB.STRING },
       },
       { autoCommit: true },
-    );
+    )) as unknown as { outBinds?: Record<string, unknown> };
 
-    return new Response(JSON.stringify({ success: true, result }), {
-      status: 201,
-      headers: { "Content-Type": "application/json" },
-    });
+    const msg = result.outBinds?.msg as string | undefined;
+
+    if (msg?.toLowerCase().includes("success")) {
+      return new Response(JSON.stringify({ success: true, message: msg }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    } else {
+      return new Response(JSON.stringify({ success: false, error: msg }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
   } catch (err: unknown) {
     const message =
       err instanceof Error ? err.message : "Internal server error";
@@ -88,18 +101,28 @@ export async function DELETE(
   const { id } = await params;
   const connection = await connectToOracle();
   try {
-    console.log("ID recibido para eliminación:", id);
-    const result = await connection.execute(
-      `DELETE FROM species WHERE TRIM(id_specie) = :id_specie`,
-      { id_specie: id },
+    const result = (await connection.execute(
+      `BEGIN ecowild_dba.p_del_specie(:id_specie, :msg); END;`,
+      {
+        id_specie: id,
+        msg: { dir: OracleDB.BIND_OUT, type: OracleDB.STRING },
+      },
       { autoCommit: true },
-    );
-    console.log("Resultado de la consulta DELETE:", result);
-    const rows = result.rows;
-    return new Response(JSON.stringify({ success: true, rows }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    )) as unknown as { outBinds?: Record<string, unknown> };
+
+    const msg = result.outBinds?.msg as string | undefined;
+
+    if (msg?.toLowerCase().includes("success")) {
+      return new Response(JSON.stringify({ success: true, message: msg }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    } else {
+      return new Response(JSON.stringify({ success: false, error: msg }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
   } catch (err: unknown) {
     const message =
       err instanceof Error ? err.message : "Internal server error";

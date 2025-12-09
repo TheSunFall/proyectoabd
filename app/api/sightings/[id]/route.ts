@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import OracleDB from "oracledb";
 import { connectToOracle } from "@/app/lib/db";
 
 export async function GET(
@@ -8,23 +9,30 @@ export async function GET(
   const { id } = await params;
   const connection = await connectToOracle();
   try {
-    const result = await connection.execute(
-      `SELECT * FROM sighting JOIN individual USING(id_individual) JOIN usr USING(id_user) WHERE TRIM(id_sighting) = :id_sighting`,
-      { id_sighting: `${id}` },
-    );
-    const rows = result.rows;
+    const result = (await connection.execute(
+      `BEGIN ecowild_dba.p_get_avistamiento(:id_sighting, :cursor); END;`,
+      {
+        id_sighting: id,
+        cursor: { dir: OracleDB.BIND_OUT, type: OracleDB.CURSOR },
+      },
+    )) as unknown as { outBinds?: Record<string, unknown> };
+
+    const cursor = result.outBinds?.cursor as AsyncIterable<unknown>;
+    const rows = [];
+    for await (const row of cursor) {
+      rows.push(row);
+    }
+
     return new Response(JSON.stringify({ success: true, rows }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
-  } catch (error: any) {
-    return new Response(
-      JSON.stringify({ success: false, error: error.message }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      },
-    );
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return new Response(JSON.stringify({ success: false, error: msg }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
   } finally {
     await connection.close();
   }
@@ -32,42 +40,43 @@ export async function GET(
 
 export async function PUT(request: NextRequest) {
   const body = await request.json();
-  const { id_sighting, id_specie, id_user, datetime, coordinates, notes } =
+  const { id_sighting, id_individual, id_user, datetime, coordinates, notes } =
     body;
   const connection = await connectToOracle();
   try {
-    const result = await connection.execute(
-      `UPDATE sighting
-      SET 
-        id_specie = COALESCE(:id_specie, id_specie),
-        id_user      = COALESCE(:id_user, id_user),
-        datetime     = COALESCE(:datetime, datetime),
-        coordinates  = COALESCE(:coordinates, coordinates),
-        notes        = COALESCE(:notes, notes)
-      WHERE id_sighting = :id_sighting`,
+    const result = (await connection.execute(
+      `BEGIN ecowild_dba.p_upd_sighting(:id_sighting, :id_individual, :id_user, :coordinates, :notes, :datetime, :msg); END;`,
       {
         id_sighting,
-        id_specie,
+        id_individual,
         id_user,
-        datetime,
         coordinates,
         notes,
+        datetime,
+        msg: { dir: OracleDB.BIND_OUT, type: OracleDB.STRING },
       },
       { autoCommit: true },
-    );
+    )) as unknown as { outBinds?: Record<string, unknown> };
 
-    return new Response(JSON.stringify({ success: true, result }), {
-      status: 201,
-      headers: { "Content-Type": "application/json" },
-    });
-  } catch (error: any) {
-    return new Response(
-      JSON.stringify({ success: false, error: error.message }),
-      {
+    const msg = result.outBinds?.msg as string | undefined;
+
+    if (msg?.toLowerCase().includes("success")) {
+      return new Response(JSON.stringify({ success: true, message: msg }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    } else {
+      return new Response(JSON.stringify({ success: false, error: msg }), {
         status: 500,
         headers: { "Content-Type": "application/json" },
-      },
-    );
+      });
+    }
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return new Response(JSON.stringify({ success: false, error: msg }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
   } finally {
     await connection.close();
   }
@@ -80,23 +89,34 @@ export async function DELETE(
   const { id } = await params;
   const connection = await connectToOracle();
   try {
-    const result = await connection.execute(
-      `DELETE FROM sighting WHERE TRIM(id_sighting) = :id_sighting`,
-      { id_sighting: `${id}` },
-    );
-    const rows = result.rows;
-    return new Response(JSON.stringify({ success: true, rows }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
-  } catch (error: any) {
-    return new Response(
-      JSON.stringify({ success: false, error: error.message }),
+    const result = (await connection.execute(
+      `BEGIN ecowild_dba.p_del_sighting(:id_sighting, :msg); END;`,
       {
+        id_sighting: id,
+        msg: { dir: OracleDB.BIND_OUT, type: OracleDB.STRING },
+      },
+      { autoCommit: true },
+    )) as unknown as { outBinds?: Record<string, unknown> };
+
+    const msg = result.outBinds?.msg as string | undefined;
+
+    if (msg?.toLowerCase().includes("success")) {
+      return new Response(JSON.stringify({ success: true, message: msg }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    } else {
+      return new Response(JSON.stringify({ success: false, error: msg }), {
         status: 500,
         headers: { "Content-Type": "application/json" },
-      },
-    );
+      });
+    }
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return new Response(JSON.stringify({ success: false, error: msg }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
   } finally {
     await connection.close();
   }

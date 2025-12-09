@@ -4,18 +4,22 @@ import { connectToOracle } from "@/app/lib/db";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const scientificName = searchParams.get("scientific_name");
+  const scientificName = searchParams.get("scientific_name") ?? null;
   const connection = await connectToOracle();
   try {
-    const result = scientificName
-      ? await connection.execute(
-          `SELECT * FROM specie WHERE scientific_name LIKE :nm`,
-          { nm: `%${scientificName}%` },
-        )
-      : await connection.execute(
-          `SELECT * FROM specie ORDER BY id_specie FETCH FIRST 10 ROWS ONLY`,
-        );
-    const rows = result.rows;
+    const result = (await connection.execute(
+      `BEGIN ecowild_dba.p_get_especies(:search, :cursor); END;`,
+      {
+        search: scientificName,
+        cursor: { dir: OracleDB.BIND_OUT, type: OracleDB.CURSOR },
+      },
+    )) as unknown as { outBinds?: Record<string, unknown> };
+
+    const cursor = result.outBinds?.cursor as AsyncIterable<unknown>;
+    const rows = [];
+    for await (const row of cursor) {
+      rows.push(row);
+    }
     return new Response(JSON.stringify({ success: true, rows }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -46,7 +50,7 @@ export async function POST(request: NextRequest) {
   try {
     const result = await connection.execute<{ p_msg: string }>(
       `BEGIN
-        p_insertar_specie(
+        ecowild_dba.p_insertar_specie(
           :p_scientific_name,
           :p_common_name,
           :p_risk_category,

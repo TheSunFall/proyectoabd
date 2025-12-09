@@ -13,7 +13,7 @@ export default function ({ params }: { params: Promise<{ id: string }> }) {
   const { id } = React.use(params);
   const fref = useRef<HTMLFormElement | null>(null);
 
-  const { user, loggedIn } = useAuth();
+  const { loggedIn } = useAuth();
   const [individual, setIndividual] = useState<IndividualFull>();
   const [loading, setLoading] = useState(false);
   const [habitats, setHabitats] = useState<Habitat[]>([]);
@@ -122,7 +122,7 @@ export default function ({ params }: { params: Promise<{ id: string }> }) {
                 <div></div>
               ) : (
                 <div>
-                  {loggedIn? (
+                  {loggedIn ? (
                     <div>
                       {" "}
                       <button

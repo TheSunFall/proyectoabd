@@ -30,8 +30,9 @@ export default function ProfilePage({
         const res = await fetch(`/api/profiles/${id}`);
         const json = await res.json();
         setUser(json.rows[0]);
-      } catch (err: any) {
-        alert(err.message);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.log(msg);
       } finally {
         setLoading(false);
       }
@@ -106,7 +107,8 @@ export default function ProfilePage({
               <div className="flex flex-col md:flex-row md:items-center md:gap-6">
                 <div>
                   <p className="text-2xl font-semibold">
-                    Usuario <span className="text-secondary">#{user?.ID_USER}</span>
+                    Usuario{" "}
+                    <span className="text-secondary">#{user?.ID_USER}</span>
                   </p>
                   <p className="text-sm text-gray-500">{user?.EMAIL}</p>
                 </div>

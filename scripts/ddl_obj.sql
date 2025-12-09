@@ -1,11 +1,11 @@
 CREATE OR REPLACE TRIGGER trg_generar_id_esp
-BEFORE INSERT ON individual FOR EACH ROW
+BEFORE INSERT ON specie FOR EACH ROW
 DECLARE
     v_num number;
 BEGIN
-    SELECT COUNT(id_individual) + 1 INTO v_num
-    FROM individual;
-    :NEW.id_individual := 'ESP' || LPAD(v_num, 4, '0');
+    SELECT COUNT(id_specie) + 1 INTO v_num
+    FROM specie;
+    :NEW.id_specie := 'ESP' || LPAD(v_num, 4, '0');
 END;
 /
 
@@ -575,4 +575,354 @@ BEGIN
         END IF;
 END;
 
+/
+
+-- ============================================================
+-- VISTAS PARA CONSULTAS SELECT
+-- ============================================================
+
+CREATE OR REPLACE VIEW v_usuarios AS
+SELECT id_user, id_role, name_user, email, names, lastnames
+FROM usr
+ORDER BY id_user;
+
+CREATE OR REPLACE VIEW v_amenazas_detalle AS
+SELECT
+  t.id_threat,
+  t.id_specie,
+  t.type,
+  t.description_thr,
+  t.solved,
+  s.common_name,
+  s.scientific_name,
+  s.risk_category
+FROM threat t
+JOIN specie s ON s.id_specie = t.id_specie
+ORDER BY t.id_threat;
+
+CREATE OR REPLACE VIEW v_avistamientos_detalle AS
+SELECT
+  sg.id_sighting,
+  sg.id_individual,
+  sg.id_user,
+  sg.datetime,
+  sg.coordinates,
+  sg.notes,
+  u.name_user,
+  s.common_name
+FROM sighting sg
+JOIN individual i ON sg.id_individual = i.id_individual
+JOIN usr u ON sg.id_user = u.id_user
+JOIN specie_habitat sh ON i.id_ind_habit = sh.id_ind_habit
+JOIN specie s ON sh.id_specie = s.id_specie
+ORDER BY sg.id_sighting;
+
+-- ============================================================
+-- PROCEDIMIENTOS CON CURSOR REF PARA CONSULTAS
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE p_get_usuarios(
+    p_search IN VARCHAR2 DEFAULT NULL,
+    p_cursor OUT SYS_REFCURSOR
+) IS
+BEGIN
+    IF p_search IS NULL OR p_search = '' THEN
+        OPEN p_cursor FOR SELECT * FROM v_usuarios FETCH FIRST 10 ROWS ONLY;
+    ELSE
+        OPEN p_cursor FOR
+            SELECT * FROM v_usuarios
+            WHERE TRIM(id_user) = p_search
+            OR name_user LIKE p_search || '%'
+            OR names LIKE p_search || '%'
+            OR lastnames LIKE p_search || '%'
+            FETCH FIRST 10 ROWS ONLY;
+    END IF;
+END p_get_usuarios;
+/
+
+CREATE OR REPLACE PROCEDURE p_get_usuario(
+    p_id_user IN usr.id_user%TYPE,
+    p_cursor OUT SYS_REFCURSOR
+) IS
+BEGIN
+    OPEN p_cursor FOR
+        SELECT * FROM usr WHERE TRIM(id_user) = TRIM(p_id_user);
+END p_get_usuario;
+/
+
+CREATE OR REPLACE PROCEDURE p_get_especies(
+    p_search IN VARCHAR2 DEFAULT NULL,
+    p_cursor OUT SYS_REFCURSOR
+) IS
+BEGIN
+    IF p_search IS NULL OR p_search = '' THEN
+        OPEN p_cursor FOR
+            SELECT * FROM specie ORDER BY id_specie FETCH FIRST 10 ROWS ONLY;
+    ELSE
+        OPEN p_cursor FOR
+            SELECT * FROM specie
+            WHERE scientific_name LIKE '%' || p_search || '%'
+            OR common_name LIKE '%' || p_search || '%'
+            FETCH FIRST 10 ROWS ONLY;
+    END IF;
+END p_get_especies;
+/
+
+CREATE OR REPLACE PROCEDURE p_get_specie(
+    p_id_specie IN specie.id_specie%TYPE,
+    p_cursor OUT SYS_REFCURSOR
+) IS
+BEGIN
+    OPEN p_cursor FOR
+        SELECT * FROM specie WHERE TRIM(id_specie) = TRIM(p_id_specie);
+END p_get_specie;
+/
+
+CREATE OR REPLACE PROCEDURE p_get_avistamientos(
+    p_search IN VARCHAR2 DEFAULT NULL,
+    p_cursor OUT SYS_REFCURSOR
+) IS
+BEGIN
+    IF p_search IS NULL OR p_search = '' THEN
+        OPEN p_cursor FOR
+            SELECT * FROM v_avistamientos_detalle FETCH FIRST 10 ROWS ONLY;
+    ELSE
+        OPEN p_cursor FOR
+            SELECT * FROM v_avistamientos_detalle
+            WHERE TRIM(id_sighting) = p_search
+            OR TRIM(id_individual) LIKE p_search || '%'
+            OR name_user LIKE p_search || '%'
+            OR common_name LIKE p_search || '%'
+            FETCH FIRST 10 ROWS ONLY;
+    END IF;
+END p_get_avistamientos;
+/
+
+CREATE OR REPLACE PROCEDURE p_get_avistamiento(
+    p_id_sighting IN sighting.id_sighting%TYPE,
+    p_cursor OUT SYS_REFCURSOR
+) IS
+BEGIN
+    OPEN p_cursor FOR
+        SELECT * FROM sighting
+        JOIN individual USING(id_individual)
+        JOIN usr USING(id_user)
+        WHERE TRIM(id_sighting) = TRIM(p_id_sighting);
+END p_get_avistamiento;
+/
+
+CREATE OR REPLACE PROCEDURE p_get_amenazas(
+    p_search IN VARCHAR2 DEFAULT NULL,
+    p_cursor OUT SYS_REFCURSOR
+) IS
+BEGIN
+    IF p_search IS NULL OR p_search = '' THEN
+        OPEN p_cursor FOR
+            SELECT * FROM v_amenazas_detalle FETCH FIRST 10 ROWS ONLY;
+    ELSE
+        OPEN p_cursor FOR
+            SELECT * FROM v_amenazas_detalle
+            WHERE TRIM(id_threat) = p_search
+            OR type LIKE p_search || '%'
+            OR common_name LIKE p_search || '%'
+            OR scientific_name LIKE p_search || '%'
+            FETCH FIRST 10 ROWS ONLY;
+    END IF;
+END p_get_amenazas;
+/
+
+CREATE OR REPLACE PROCEDURE p_get_amenaza(
+    p_id_threat IN threat.id_threat%TYPE,
+    p_cursor OUT SYS_REFCURSOR
+) IS
+BEGIN
+    OPEN p_cursor FOR
+        SELECT t.*, s.common_name, s.scientific_name, s.risk_category
+        FROM threat t
+        JOIN specie s ON s.id_specie = t.id_specie
+        WHERE TRIM(t.id_threat) = TRIM(p_id_threat);
+END p_get_amenaza;
+/
+
+CREATE OR REPLACE PROCEDURE p_get_individuos(
+    p_search IN VARCHAR2 DEFAULT NULL,
+    p_cursor OUT SYS_REFCURSOR
+) IS
+BEGIN
+    IF p_search IS NULL OR p_search = '' THEN
+        OPEN p_cursor FOR
+            SELECT i.* FROM individual i
+            FETCH FIRST 10 ROWS ONLY;
+    ELSE
+        OPEN p_cursor FOR
+            SELECT DISTINCT i.* FROM individual i
+            JOIN specie_habitat sh ON i.id_ind_habit = sh.id_ind_habit
+            JOIN specie s ON sh.id_specie = s.id_specie
+            WHERE TRIM(i.id_individual) = p_search
+            OR s.common_name LIKE p_search || '%'
+            OR s.scientific_name LIKE p_search || '%'
+            FETCH FIRST 10 ROWS ONLY;
+    END IF;
+END p_get_individuos;
+/
+
+CREATE OR REPLACE PROCEDURE p_get_individuo_full(
+    p_id_individual IN individual.id_individual%TYPE,
+    p_cursor_indv OUT SYS_REFCURSOR,
+    p_cursor_habitat OUT SYS_REFCURSOR,
+    p_cursor_specie OUT SYS_REFCURSOR,
+    p_cursor_sighting OUT SYS_REFCURSOR
+) IS
+BEGIN
+    -- Individual details
+    OPEN p_cursor_indv FOR
+        SELECT * FROM individual WHERE TRIM(id_individual) = TRIM(p_id_individual);
+    
+    -- Habitats for this individual
+    OPEN p_cursor_habitat FOR
+        SELECT h.* FROM habitat h 
+        JOIN specie_habitat sh ON sh.id_habitat = h.id_habitat
+        JOIN individual i ON i.id_ind_habit = sh.id_ind_habit
+        WHERE TRIM(i.id_individual) = TRIM(p_id_individual);
+    
+    -- Species for this individual
+    OPEN p_cursor_specie FOR
+        SELECT s.* FROM specie s
+        JOIN specie_habitat sh ON sh.id_specie = s.id_specie
+        JOIN individual i ON i.id_ind_habit = sh.id_ind_habit
+        WHERE TRIM(i.id_individual) = TRIM(p_id_individual);
+    
+    -- Sightings for this individual
+    OPEN p_cursor_sighting FOR
+        SELECT s.* FROM sighting s
+        JOIN individual i ON i.id_individual = s.id_individual
+        WHERE TRIM(i.id_individual) = TRIM(p_id_individual);
+END p_get_individuo_full;
+/
+
+CREATE OR REPLACE PROCEDURE p_get_individuo(
+    p_id_individual IN individual.id_individual%TYPE,
+    p_cursor OUT SYS_REFCURSOR
+) IS
+BEGIN
+    OPEN p_cursor FOR
+        SELECT * FROM individual WHERE TRIM(id_individual) = TRIM(p_id_individual);
+END p_get_individuo;
+/
+
+-- ============================================================
+-- PROCEDIMIENTOS DE ELIMINACIÓN PARA CADA TABLA DEL ESQUEMA
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE p_del_specie(
+    p_id_specie IN specie.id_specie%TYPE,
+    p_msg OUT VARCHAR2
+) IS
+BEGIN
+    DELETE FROM specie WHERE id_specie = p_id_specie;
+    COMMIT;
+    p_msg := 'Success';
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+        p_msg := SQLERRM;
+END p_del_specie;
+/
+
+CREATE OR REPLACE PROCEDURE p_del_indv(
+    p_id_individual IN individual.id_individual%TYPE,
+    p_msg OUT VARCHAR2
+) IS
+    v_ind_habit individual.id_ind_habit%TYPE;
+BEGIN
+    -- Get the id_ind_habit before deleting from individual
+    SELECT id_ind_habit INTO v_ind_habit 
+    FROM individual 
+    WHERE id_individual = p_id_individual;
+    
+    -- Delete associated sightings
+    DELETE FROM sighting WHERE id_individual = p_id_individual;
+    
+    -- Delete from individual
+    DELETE FROM individual WHERE id_individual = p_id_individual;
+    
+    -- Delete from specie_habitat if no other individuals use it
+    DELETE FROM specie_habitat 
+    WHERE id_ind_habit = v_ind_habit 
+    AND NOT EXISTS (
+        SELECT 1 FROM individual WHERE id_ind_habit = v_ind_habit
+    );
+    
+    COMMIT;
+    p_msg := 'Success';
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+        p_msg := SQLERRM;
+END p_del_indv;
+/
+
+CREATE OR REPLACE PROCEDURE p_del_sighting(
+    p_id_sighting IN sighting.id_sighting%TYPE,
+    p_msg OUT VARCHAR2
+) IS
+BEGIN
+    DELETE FROM sighting WHERE id_sighting = p_id_sighting;
+    COMMIT;
+    p_msg := 'Success';
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+        p_msg := SQLERRM;
+END p_del_sighting;
+/
+
+CREATE OR REPLACE PROCEDURE p_del_threat(
+    p_id_threat IN threat.id_threat%TYPE,
+    p_msg OUT VARCHAR2
+) IS
+BEGIN
+    -- Delete threat reports first
+    DELETE FROM threat_report WHERE id_threat = p_id_threat;
+    
+    -- Delete threat
+    DELETE FROM threat WHERE id_threat = p_id_threat;
+    
+    COMMIT;
+    p_msg := 'Success';
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+        p_msg := SQLERRM;
+END p_del_threat;
+/
+
+CREATE OR REPLACE PROCEDURE p_login_usuario(
+    p_name_user IN usr.name_user%TYPE,
+    p_passwd IN usr.passwd%TYPE,
+    p_id_user OUT usr.id_user%TYPE,
+    p_name_role OUT role.name_role%TYPE,
+    p_msg OUT VARCHAR2
+) IS
+    CURSOR data_cur IS
+        SELECT TRIM(u.id_user) "id_user", r.name_role "name_role"
+        FROM usr u
+        JOIN role r ON u.id_role = r.id_role
+        WHERE TRIM(u.name_user) = p_name_user AND TRIM(u.passwd) = p_passwd;
+BEGIN
+    FOR rec IN data_cur LOOP
+        p_id_user := rec."id_user";
+        p_name_role := rec."name_role";
+    END LOOP;
+    p_msg := 'Success';
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        p_id_user := NULL;
+        p_name_role := NULL;
+        p_msg := 'Invalid credentials';
+    WHEN OTHERS THEN
+        p_id_user := NULL;
+        p_name_role := NULL;
+        p_msg := SQLERRM;
+END p_login_usuario;
 /

@@ -4,50 +4,26 @@ import { connectToOracle } from "@/app/lib/db";
 
 const JWT_SECRET = process.env.JWT_SECRET || "supersecret";
 
-const baseSelect = `
-SELECT
-  t.id_threat,
-  t.id_specie,
-  t.type,
-  t.description_thr,
-  t.solved,
-  s.common_name,
-  s.scientific_name,
-  s.risk_category
-FROM threat t
-JOIN specie s ON s.id_specie = t.id_specie`;
-
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const searchval = searchParams.get("searchval");
+  const searchval = searchParams.get("searchval") ?? null;
   const connection = await connectToOracle();
   try {
-    if (searchval) {
-      const term = searchval.trim();
-      const lowered = term.toLowerCase();
-      const result = await connection.execute(
-        `${baseSelect}
-        WHERE TRIM(t.id_threat) = :exact
-        OR LOWER(t.type) LIKE :partial
-        OR LOWER(s.common_name) LIKE :partial
-        OR LOWER(s.scientific_name) LIKE :partial
-        ORDER BY t.id_threat FETCH FIRST 10 ROWS ONLY`,
-        { exact: term, partial: `${lowered}%` },
-      );
-      return new Response(
-        JSON.stringify({ success: true, rows: result.rows }),
-        {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
+    const result = (await connection.execute(
+      `BEGIN ecowild_dba.p_get_amenazas(:search, :cursor); END;`,
+      {
+        search: searchval,
+        cursor: { dir: OracleDB.BIND_OUT, type: OracleDB.CURSOR },
+      },
+    )) as unknown as { outBinds?: Record<string, unknown> };
+
+    const cursor = result.outBinds?.cursor as AsyncIterable<unknown>;
+    const rows = [];
+    for await (const row of cursor) {
+      rows.push(row);
     }
 
-    const result = await connection.execute(
-      `${baseSelect}
-      ORDER BY t.id_threat`,
-    );
-    return new Response(JSON.stringify({ success: true, rows: result.rows }), {
+    return new Response(JSON.stringify({ success: true, rows }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
@@ -98,7 +74,7 @@ export async function POST(request: Request) {
     const id_user_from_token = (payload as { id?: string })?.id;
 
     const insertRes = (await connection.execute(
-      `BEGIN p_insertar_threat(:id_specie, :type, :description_thr, :solved, :id_user, :location, :description_thr_rep, :datetime_thr, :new_id, :exit_msg); END;`,
+      `BEGIN ecowild_dba.p_insertar_threat(:id_specie, :type, :description_thr, :solved, :id_user, :location, :description_thr_rep, :datetime_thr, :new_id, :exit_msg); END;`,
       {
         id_specie,
         type,

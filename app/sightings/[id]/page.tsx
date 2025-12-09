@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/app/lib/AuthContext";
-import type { Sighting, SightingFull } from "@/app/lib/types/sighting";
+import type { SightingFull } from "@/app/lib/types/sighting";
 import Card from "@/components/Card";
 
 export default function ({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
-  const { user, loggedIn } = useAuth();
+  const { loggedIn } = useAuth();
   const { id } = React.use(params);
   const [sighting, setSighting] = useState<SightingFull>();
   const [loading, setLoading] = useState(false);
@@ -79,7 +79,7 @@ export default function ({ params }: { params: Promise<{ id: string }> }) {
                 <span className="text-secondary">#{sighting?.ID_SIGHTING}</span>
               </p>
               <div>
-                {loggedIn? (
+                {loggedIn ? (
                   <button
                     type="button"
                     onClick={() => handleDelete()}
@@ -100,7 +100,7 @@ export default function ({ params }: { params: Promise<{ id: string }> }) {
               <span className="text-primary">{sighting?.ID_INDIVIDUAL}</span>
             </Link>
             <Link
-              href={`/users/${sighting?.ID_USER}`}
+              href={`/profiles/${sighting?.ID_USER}`}
               className="text-2xl hover:brightness-150"
             >
               Registrado por{" "}

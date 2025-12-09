@@ -62,7 +62,7 @@ export default function Sighting() {
         }),
       });
       if (res.ok) {
-        const json = await res.json();
+        const _json = await res.json();
         alert("Registro exitoso");
         router.push("/sightings");
       } else {

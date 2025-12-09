@@ -15,7 +15,7 @@ export default function ThreatDetail({
   const router = useRouter();
   const { id } = React.use(params);
   const fref = useRef<HTMLFormElement | null>(null);
-  const { user, loggedIn } = useAuth();
+  const { loggedIn } = useAuth();
 
   const [threat, setThreat] = useState<ThreatSpecie>();
   const [species, setSpecies] = useState<Specie[]>([]);
@@ -124,7 +124,7 @@ export default function ThreatDetail({
                 <div />
               ) : (
                 <div>
-                  {loggedIn? (
+                  {loggedIn ? (
                     <div>
                       <button
                         type="button"

@@ -9,11 +9,19 @@ export async function GET(
   const { id } = await params;
   const connection = await connectToOracle();
   try {
-    const result = await connection.execute(
-      `SELECT * FROM specie WHERE TRIM(id_specie) = :id_specie`,
-      { id_specie: id },
-    );
-    const rows = result.rows;
+    const result = (await connection.execute(
+      `BEGIN ecowild_dba.p_get_specie(:id_specie, :cursor); END;`,
+      {
+        id_specie: id,
+        cursor: { dir: OracleDB.BIND_OUT, type: OracleDB.CURSOR },
+      },
+    )) as unknown as { outBinds?: Record<string, unknown> };
+
+    const cursor = result.outBinds?.cursor as AsyncIterable<unknown>;
+    const rows = [];
+    for await (const row of cursor) {
+      rows.push(row);
+    }
     return new Response(JSON.stringify({ success: true, rows }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -48,7 +56,7 @@ export async function PUT(
   try {
     const result = await connection.execute<{ p_msg: string }>(
       `BEGIN
-        p_upd_specie(
+        ecowild_dba.p_upd_specie(
           :p_id_specie,
           :p_scientific_name,
           :p_common_name,

@@ -9,7 +9,7 @@ import type { SightingSummary } from "../lib/types/sighting";
 
 export default function Sightings() {
   const [sightingsList, setSightings] = useState<SightingSummary[]>([]);
-  const { user, loggedIn, ready, logout } = useAuth();
+  const { loggedIn } = useAuth();
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -20,8 +20,9 @@ export default function Sightings() {
         const res = await fetch("/api/sightings");
         const json = await res.json();
         setSightings(json.rows);
-      } catch (err: any) {
-        console.log(err.message);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.log(msg);
       } finally {
         setLoading(false);
       }
@@ -47,8 +48,9 @@ export default function Sightings() {
       const res = await fetch(`/api/sightings?searchval=${term}`);
       const json = await res.json();
       setSightings(json.rows);
-    } catch (err: any) {
-      console.log(err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.log(msg);
     } finally {
       setLoading(false);
     }
@@ -85,7 +87,7 @@ export default function Sightings() {
               </button>
             </form>
             <Link href={"/sightings/new"}>
-              {loggedIn? (
+              {loggedIn ? (
                 <button
                   type="button"
                   className={`rounded-md px-4 py-2 text-white shadow-sm bg-secondary hover:bg-secondary-hover hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300`}

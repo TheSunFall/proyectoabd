@@ -134,21 +134,21 @@ VALUES ('IND0020', 'SH0000000000008', 'F', 5, 'Saludable', SYSDATE - 190);
 -- INSERTAR AMENAZAS
 
 INSERT INTO threat (id_threat, id_specie, type, description_thr, solved)
-VALUES ('THR000001', 'ESP0001', 'Caza furtiva', 'Caza ilegal de jaguares para comercio de pieles', 0);
+VALUES ('THR0000001', 'ESP0001', 'Caza furtiva', 'Caza ilegal de jaguares para comercio de pieles', 0);
 INSERT INTO threat (id_threat, id_specie, type, description_thr, solved)
-VALUES ('THR000002', 'ESP0003', 'Deforestación', 'Pérdida de hábitat por tala indiscriminada', 0);
+VALUES ('THR0000002', 'ESP0003', 'Deforestación', 'Pérdida de hábitat por tala indiscriminada', 0);
 INSERT INTO threat (id_threat, id_specie, type, description_thr, solved)
-VALUES ('THR000003', 'ESP0006', 'Contaminación', 'Contaminación de ríos por mercurio de minería ilegal', 0);
+VALUES ('THR0000003', 'ESP0006', 'Contaminación', 'Contaminación de ríos por mercurio de minería ilegal', 0);
 INSERT INTO threat (id_threat, id_specie, type, description_thr, solved)
-VALUES ('THR000004', 'ESP0005', 'Cambio climático', 'Aumento de temperatura afecta fuentes de alimento', 1);
+VALUES ('THR0000004', 'ESP0005', 'Cambio climático', 'Aumento de temperatura afecta fuentes de alimento', 1);
 INSERT INTO threat (id_threat, id_specie, type, description_thr, solved)
-VALUES ('THR000005', 'ESP0002', 'Caza furtiva', 'Caza ilegal para obtención de lana', 0);
+VALUES ('THR0000005', 'ESP0002', 'Caza furtiva', 'Caza ilegal para obtención de lana', 0);
 INSERT INTO threat (id_threat, id_specie, type, description_thr, solved)
-VALUES ('THR000006', 'ESP0008', 'Pérdida de hábitat', 'Fragmentación del bosque por expansión agrícola', 0);
+VALUES ('THR0000006', 'ESP0008', 'Pérdida de hábitat', 'Fragmentación del bosque por expansión agrícola', 0);
 INSERT INTO threat (id_threat, id_specie, type, description_thr, solved)
-VALUES ('THR000007', 'ESP0004', 'Especies invasoras', 'Introducción de especies que compiten por recursos', 1);
+VALUES ('THR0000007', 'ESP0004', 'Especies invasoras', 'Introducción de especies que compiten por recursos', 1);
 INSERT INTO threat (id_threat, id_specie, type, description_thr, solved)
-VALUES ('THR000008', 'ESP0007', 'Conflicto humano-fauna', 'Caza por depredación de ganado', 0);
+VALUES ('THR0000008', 'ESP0007', 'Conflicto humano-fauna', 'Caza por depredación de ganado', 0);
 
 -- INSERTAR AVISTAMIENTOS
 
@@ -190,18 +190,18 @@ VALUES ('SIG0000015', 'IND0000019', 'USR0000002', SYSDATE - 4, '-3.456789, -64.5
 -- INSERTAR REPORTES DE AMENAZAS (CORREGIDOS)
 
 INSERT INTO threat_report (id_report, id_user, id_threat, location, description_thr_rep, datetime_thr)
-VALUES ('TRP0000001', 'USR0000002', 'THR000001', 'Zona Norte de la Reserva Amazónica', 'Evidencia de cazadores furtivos en zona norte, huellas y trampas encontradas', SYSDATE - 30);
+VALUES ('TRP0000001', 'USR0000002', 'THR0000001', 'Zona Norte de la Reserva Amazónica', 'Evidencia de cazadores furtivos en zona norte, huellas y trampas encontradas', SYSDATE - 30);
 INSERT INTO threat_report (id_report, id_user, id_threat, location, description_thr_rep, datetime_thr)
-VALUES ('TRP0000002', 'USR0000003', 'THR000002', 'Área Protegida Sur', 'Avistamiento de maquinaria de tala en área protegida, deforestación avanzada', SYSDATE - 25);
+VALUES ('TRP0000002', 'USR0000003', 'THR0000002', 'Área Protegida Sur', 'Avistamiento de maquinaria de tala en área protegida, deforestación avanzada', SYSDATE - 25);
 INSERT INTO threat_report (id_report, id_user, id_threat, location, description_thr_rep, datetime_thr)
-VALUES ('TRP0000003', 'USR0000004', 'THR000003', 'Río Principal Amazonas', 'Vertimiento de químicos en el río, peces muertos observados', SYSDATE - 20);
+VALUES ('TRP0000003', 'USR0000004', 'THR0000003', 'Río Principal Amazonas', 'Vertimiento de químicos en el río, peces muertos observados', SYSDATE - 20);
 INSERT INTO threat_report (id_report, id_user, id_threat, location, description_thr_rep, datetime_thr)
-VALUES ('TRP0000004', 'USR0000005', 'THR000005', 'Zona Andina Alta', 'Cazadores furtivos avistados con armas, posible caza de vicuñas', SYSDATE - 15);
+VALUES ('TRP0000004', 'USR0000005', 'THR0000005', 'Zona Andina Alta', 'Cazadores furtivos avistados con armas, posible caza de vicuñas', SYSDATE - 15);
 INSERT INTO threat_report (id_report, id_user, id_threat, location, description_thr_rep, datetime_thr)
-VALUES ('TRP0000005', 'USR0000006', 'THR000006', 'Frontera Agrícola Este', 'Expansión de cultivos hacia área protegida, pérdida de hábitat', SYSDATE - 10);
+VALUES ('TRP0000005', 'USR0000006', 'THR0000006', 'Frontera Agrícola Este', 'Expansión de cultivos hacia área protegida, pérdida de hábitat', SYSDATE - 10);
 INSERT INTO threat_report (id_report, id_user, id_threat, location, description_thr_rep, datetime_thr)
-VALUES ('TRP0000006', 'USR0000007', 'THR000008', 'Comunidad Local Oeste', 'Ataque de puma a ganado doméstico, riesgo de represalia', SYSDATE - 5);
+VALUES ('TRP0000006', 'USR0000007', 'THR0000008', 'Comunidad Local Oeste', 'Ataque de puma a ganado doméstico, riesgo de represalia', SYSDATE - 5);
 INSERT INTO threat_report (id_report, id_user, id_threat, location, description_thr_rep, datetime_thr)
-VALUES ('TRP0000007', 'USR0000008', 'THR000001', 'Zona de Amortiguamiento', 'Nueva evidencia de caza furtiva, campamento abandonado encontrado', SYSDATE - 3);
+VALUES ('TRP0000007', 'USR0000008', 'THR0000001', 'Zona de Amortiguamiento', 'Nueva evidencia de caza furtiva, campamento abandonado encontrado', SYSDATE - 3);
 INSERT INTO threat_report (id_report, id_user, id_threat, location, description_thr_rep, datetime_thr)
-VALUES ('TRP0000008', 'USR0000002', 'THR000003', 'Afluente del Río Principal', 'Contaminación por mercurio confirmada, análisis de agua positivo', SYSDATE - 2);
+VALUES ('TRP0000008', 'USR0000002', 'THR0000003', 'Afluente del Río Principal', 'Contaminación por mercurio confirmada, análisis de agua positivo', SYSDATE - 2);

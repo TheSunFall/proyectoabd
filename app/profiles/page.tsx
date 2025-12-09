@@ -20,8 +20,9 @@ export default function Profiles() {
         const res = await fetch("/api/profiles");
         const json = await res.json();
         setUsers(json.rows);
-      } catch (err: any) {
-        console.log(err.message);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.log(msg);
       } finally {
         setLoading(false);
       }
@@ -36,8 +37,9 @@ export default function Profiles() {
       const res = await fetch(`/api/profiles?searchval=${term}`);
       const json = await res.json();
       setUsers(json.rows);
-    } catch (err: any) {
-      console.log(err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.log(msg);
     } finally {
       setLoading(false);
     }
@@ -112,7 +114,10 @@ export default function Profiles() {
                 </div>
               ) : (
                 users.map((usr: User, idx: number) => (
-                  <Card key={usr.ID_USER || idx} href={`/profiles/${usr.ID_USER}`}>
+                  <Card
+                    key={usr.ID_USER || idx}
+                    href={`/profiles/${usr.ID_USER}`}
+                  >
                     <div className="flex flex-row gap-4 ">
                       <p className={"text-lg font-semibold"}>{usr.ID_USER}</p>
                       <div>
@@ -136,4 +141,3 @@ export default function Profiles() {
     </div>
   );
 }
-

@@ -1,12 +1,7 @@
 import jwt from "jsonwebtoken";
 import { NextResponse } from "next/server";
+import OracleDB from "oracledb";
 import { connectToOracle } from "@/app/lib/db";
-
-interface User {
-  ID_USER: string;
-  USR: string;
-  ROLE: string;
-}
 
 const JWT_SECRET = process.env.JWT_SECRET || "supersecret";
 
@@ -15,26 +10,43 @@ export async function POST(request: Request) {
   if (!name_user || !password) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
-
+  console.log(name_user, password)
   const connection = await connectToOracle();
 
-  const result = await connection.execute(
-    `SELECT TRIM(id_user) AS id_user, name_user AS usr, name_role AS role FROM usr JOIN role USING(id_role) WHERE TRIM(name_user) = :name_user AND TRIM(passwd) = :password`,
-    { name_user, password },
-  );
+  try {
+    const result = (await connection.execute(
+      `BEGIN ecowild_dba.p_login_usuario(:name_user, :passwd, :id_user, :name_role, :msg); END;`,
+      {
+        name_user: name_user,
+        passwd: password,
+        id_user: { dir: OracleDB.BIND_OUT, type: OracleDB.STRING },
+        name_role: { dir: OracleDB.BIND_OUT, type: OracleDB.STRING },
+        msg: { dir: OracleDB.BIND_OUT, type: OracleDB.STRING },
+      },
+    )) as unknown as { outBinds?: Record<string, unknown> };
 
-  const user = result.rows?.[0] as User;
-  console.log(user);
-  if (!user) {
-    return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
+    const id_user = result.outBinds?.id_user as string | undefined;
+    const role = result.outBinds?.name_role as string | undefined;
+    const msg = result.outBinds?.msg as string | undefined;
+    console.log(msg)
+    if (!id_user || msg?.toLowerCase().includes("invalid")) {
+      return NextResponse.json(
+        { error: "Invalid credentials" },
+        { status: 401 },
+      );
+    }
+
+    const token = jwt.sign(
+      { id: id_user, username: name_user, role },
+      JWT_SECRET,
+      { expiresIn: "24h" },
+    );
+
+    return NextResponse.json({ token });
+  } catch (error: unknown) {
+    const errorMsg = error instanceof Error ? error.message : String(error);
+    return NextResponse.json({ error: errorMsg }, { status: 500 });
+  } finally {
+    await connection.close();
   }
-
-  const { ID_USER, USR, ROLE } = user;
-  const token = jwt.sign(
-    { id: ID_USER, username: USR, role: ROLE },
-    JWT_SECRET,
-    { expiresIn: "24h" },
-  );
-  console.log(ID_USER, USR, ROLE);
-  return NextResponse.json({ token });
 }

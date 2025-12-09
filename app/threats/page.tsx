@@ -11,7 +11,7 @@ export default function Threats() {
   const [threats, setThreats] = useState<ThreatSpecie[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const { user, loggedIn } = useAuth();
+  const { loggedIn } = useAuth();
 
   const fetchThreats = async (term?: string) => {
     setLoading(true);
@@ -22,8 +22,9 @@ export default function Threats() {
       const res = await fetch(url);
       const json = await res.json();
       setThreats(json.rows);
-    } catch (err: any) {
-      console.error(err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.log(msg);
     } finally {
       setLoading(false);
     }
@@ -75,7 +76,7 @@ export default function Threats() {
               </button>
             </form>
 
-            {loggedIn? (
+            {loggedIn ? (
               <Link href={"/threats/new"}>
                 <button
                   type="button"

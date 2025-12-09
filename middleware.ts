@@ -39,8 +39,9 @@ export function middleware(req: NextRequest) {
           return NextResponse.next();
         }
       }
-    } catch (err: any) {
-      console.log(err);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.log(msg);
       return NextResponse.json({ error: "Sesión inválida" }, { status: 401 });
     }
   }

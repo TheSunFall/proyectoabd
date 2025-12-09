@@ -9,11 +9,20 @@ export async function GET(
   const { id } = await params;
   const connection = await connectToOracle();
   try {
-    const result = await connection.execute(
-      `SELECT * FROM usr WHERE TRIM(id_user) = :id_user`,
-      { id_user: id },
-    );
-    const rows = result.rows;
+    const result = (await connection.execute(
+      `BEGIN ecowild_dba.p_get_usuario(:id_user, :cursor); END;`,
+      {
+        id_user: id,
+        cursor: { dir: OracleDB.BIND_OUT, type: OracleDB.CURSOR },
+      },
+    )) as unknown as { outBinds?: Record<string, unknown> };
+
+    const cursor = result.outBinds?.cursor as AsyncIterable<unknown>;
+    const rows = [];
+    for await (const row of cursor) {
+      rows.push(row);
+    }
+
     return new Response(JSON.stringify({ success: true, rows }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -41,7 +50,7 @@ export async function PUT(
   try {
     const result = await connection.execute<{ p_msg: string }>(
       `BEGIN
-        p_upd_usuario(
+        ecowild_dba.p_upd_usuario(
           :p_id_user,
           :p_id_role,
           :p_name_user,
@@ -54,7 +63,7 @@ export async function PUT(
       END;`,
       {
         p_id_user: id,
-        p_id_role: id_role ?? 'G',
+        p_id_role: id_role ?? "G",
         p_name_user: name_user ?? null,
         p_passwd: passwd ?? null,
         p_email: email ?? null,

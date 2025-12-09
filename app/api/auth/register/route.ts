@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { connectToOracle } from "@/app/lib/db";
 import OracleDB from "oracledb";
+import { connectToOracle } from "@/app/lib/db";
 
 export async function POST(request: Request) {
   const { names, lastnames, name_user, password, email } = await request.json();
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
 
   try {
     const result = (await connection.execute(
-      `BEGIN p_insertar_usuario(:name_user, :passwd, :email, :names, :lastnames, p_msg => :msg); END;`,
+      `BEGIN ecowild_dba.p_insertar_usuario(:name_user, :passwd, :email, :names, :lastnames, p_msg => :msg); END;`,
       {
         name_user,
         passwd: password,
@@ -26,11 +26,14 @@ export async function POST(request: Request) {
     )) as unknown as { outBinds?: Record<string, unknown> };
 
     const msg = result.outBinds?.msg as string | undefined;
-    
+
     if (msg?.toLowerCase().includes("success")) {
       return NextResponse.json({ success: true, message: msg });
     } else {
-      return NextResponse.json({ error: msg ?? "Registration failed" }, { status: 500 });
+      return NextResponse.json(
+        { error: msg ?? "Registration failed" },
+        { status: 500 },
+      );
     }
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : String(error);

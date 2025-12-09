@@ -9,7 +9,7 @@ import type { IndividualSpecie } from "../lib/types/individual";
 
 export default function () {
   const [indvList, setIndividuals] = useState<IndividualSpecie[]>([]);
-  const { user, loggedIn } = useAuth();
+  const { loggedIn } = useAuth();
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -20,8 +20,9 @@ export default function () {
         const res = await fetch("/api/individuals");
         const json = await res.json();
         setIndividuals(json.rows);
-      } catch (err: any) {
-        console.log(err.message);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.log(msg);
       } finally {
         setLoading(false);
       }
@@ -36,8 +37,9 @@ export default function () {
       const res = await fetch(`/api/individuals?searchval=${term}`);
       const json = await res.json();
       setIndividuals(json.rows);
-    } catch (err: any) {
-      console.log(err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.log(msg);
     } finally {
       setLoading(false);
     }
@@ -85,7 +87,7 @@ export default function () {
               </button>
             </form>
 
-            {loggedIn? (
+            {loggedIn ? (
               <Link href={"/individuals/new"}>
                 <button
                   type="button"
