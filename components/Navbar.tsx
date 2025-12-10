@@ -21,7 +21,7 @@ export default function Navbar() {
             href="/"
             className={pathname === "/" ? "font-medium" : "font-light"}
           >
-            Reservini Naturalini
+            Reserva Natural EcoWild
           </Link>
         </div>
         <div className="space-x-4">

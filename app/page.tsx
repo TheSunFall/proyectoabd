@@ -8,7 +8,7 @@ export default function Home() {
   return (
     <div className="p-8 md:p-16 flex flex-col gap-6">
       <h1 className="text-3xl font-semibold">
-        Bienvenido a la Reservini Naturalini{user ? `, ${user.username}` : ""}
+        Bienvenido a la Reserva Natural EcoWild{user ? `, ${user.username}` : ""}
       </h1>
       <p className="text-foreground-secondary">
         Accede rápidamente a los módulos principales.

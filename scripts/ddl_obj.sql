@@ -796,6 +796,7 @@ BEGIN
     IF p_search IS NULL OR p_search = '' THEN
         OPEN p_cursor FOR
             SELECT i.* FROM individual i
+            ORDER BY i.register_date DESC
             FETCH FIRST 10 ROWS ONLY;
     ELSE
         OPEN p_cursor FOR

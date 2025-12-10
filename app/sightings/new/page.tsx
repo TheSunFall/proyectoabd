@@ -55,7 +55,7 @@ export default function Sighting() {
         },
         body: JSON.stringify({
           id_individual: formData.get("id_individual"),
-          id_user: user?.id,
+          id_user: user?.id.toString().trim(),
           datetime: formData.get("datetime"),
           coordinates: formData.get("coordinates"),
           notes: formData.get("notes"),
